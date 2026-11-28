@@ -37,11 +37,8 @@ DEFAULTS = {
     "vatsim_cid": "",
     "callsign_override": "",          # leave empty to read callsign from VATSIM
     "hoppie_url": "http://www.hoppie.nl/acars/system/connect.html",
-    # Phone notifications (ntfy)
-    "ntfy_enabled": True,
-    "ntfy_server": "https://ntfy.sh",
-    "ntfy_topic": "",                 # generated on first start
-    "mute_phone_when_panel_open": True,
+    # (1.5.2) phone notifications (ntfy) removed at VATSIM's request: their settings are no longer read, so an old
+    # config.json drops them the next time it's saved
     # Behaviour
     "adsc_enabled": True,
     "open_browser_on_start": False,   # Clearway lives in the tray; double-click to open
@@ -116,9 +113,6 @@ class Config:
             self.values["open_browser_on_start"] = False
             self.values["config_version"] = 2
             changed = True
-        if not self.values.get("ntfy_topic"):
-            self.values["ntfy_topic"] = "clearway-" + _random_token(20)
-            changed = True
         if not self.values.get("pair_key"):
             self.values["pair_key"] = _random_token(24)
             changed = True
@@ -150,7 +144,6 @@ class Config:
         """Update editable settings from the UI. Unknown keys are ignored."""
         editable = {
             "hoppie_logon": str, "vatsim_cid": str, "callsign_override": str,
-            "ntfy_enabled": bool, "mute_phone_when_panel_open": bool,
             "adsc_enabled": bool, "open_browser_on_start": bool, "theme": str,
             "vpilot_auto_connect": bool, "vpilot_all_frequency": bool,
             "vpilot_callsign": str, "vpilot_type": str, "vpilot_selcal": str, "vpilot_observer": bool,
@@ -176,10 +169,6 @@ class Config:
                 self.values[key] = value
         self.save()
 
-    def regenerate_topic(self) -> None:
-        self.values["ntfy_topic"] = "clearway-" + _random_token(20)
-        self.save()
-
     def public(self) -> dict:
         """Settings safe to show in the UI (logon code is masked)."""
         logon = self.values.get("hoppie_logon", "")
@@ -188,10 +177,6 @@ class Config:
             "hoppie_logon_hint": (logon[:2] + "•" * max(0, len(logon) - 4) + logon[-2:]) if len(logon) > 4 else ("•" * len(logon)),
             "vatsim_cid": self.values.get("vatsim_cid", ""),
             "callsign_override": self.values.get("callsign_override", ""),
-            "ntfy_enabled": self.values.get("ntfy_enabled", True),
-            "ntfy_server": self.values.get("ntfy_server"),
-            "ntfy_topic": self.values.get("ntfy_topic"),
-            "mute_phone_when_panel_open": self.values.get("mute_phone_when_panel_open", True),
             "adsc_enabled": self.values.get("adsc_enabled", True),
             "open_browser_on_start": self.values.get("open_browser_on_start", False),
             "theme": self.values.get("theme", "dark"),

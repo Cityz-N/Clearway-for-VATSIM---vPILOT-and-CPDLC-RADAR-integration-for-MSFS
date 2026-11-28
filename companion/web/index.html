@@ -328,25 +328,6 @@
         <button class="primary wide" id="saveSettings">Save</button>
       </div>
 
-      <div class="card">
-        <h2>Phone notifications</h2>
-        <div class="toggle-row"><span>Send notifications to my phone</span><label class="switch"><input type="checkbox" id="setNtfy"><i></i></label></div>
-        <div class="toggle-row"><span>Mute phone while the MSFS panel is open <span class="muted" id="panelState"></span></span><label class="switch"><input type="checkbox" id="setMute"><i></i></label></div>
-        <ol class="steps">
-          <li>Install the free <b>ntfy</b> app (App Store or Google Play).</li>
-          <li>Tap <b>+</b> and subscribe to this topic (server: ntfy.sh):</li>
-        </ol>
-        <div class="topic">
-          <code id="topic" class="mono"></code>
-          <button class="ghost small" id="copyTopic">Copy</button>
-        </div>
-        <div class="row">
-          <button class="ghost" id="testNotif">Send test</button>
-          <button class="ghost" id="newTopic">New topic</button>
-        </div>
-        <p class="muted small-text">Keep the topic name private, since anyone who knows it can read your notifications. It only contains message text, never your logon code.</p>
-      </div>
-
       <div class="card" id="pairCard" hidden>
         <h2>Pair your phone</h2>
         <p class="muted small-text">Your phone must be on the same Wi-Fi as this PC. Scan the code with the phone's camera, then add the page to your home screen: on iPhone, Safari <b>Share → Add to Home Screen</b>; on Android, Chrome <b>⋮ → Add to Home screen</b>. Wait a couple of seconds first: when the phone can find this PC by its name, the page switches to that address, which keeps working when the PC's IP changes.</p>

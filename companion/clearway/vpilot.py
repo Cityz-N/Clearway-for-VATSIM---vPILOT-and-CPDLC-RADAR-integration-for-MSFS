@@ -46,7 +46,7 @@ def distance_nm(lat1, lon1, lat2, lon2) -> float:
 
 
 class VpilotMixin:
-    """Mixed into Session. Expects: lock, messages, cfg, _add, _system, _bump, _find, _notify,
+    """Mixed into Session. Expects: lock, messages, cfg, _add, _system, _bump, _find,
     connect, status, callsign, position."""
 
     def _vp_init(self) -> None:
@@ -207,23 +207,20 @@ class VpilotMixin:
         elif kind == "pm":
             # urgent 1: "contact me" (the panel opens its peek by itself, ahead of everything); urgent 2: SELCAL
             extra = {"urgent": 1} if CONTACT_ME.search(text) else {}
-            self._notify(self._add("in", "pm", sender, text, chat=sender, **extra))
+            self._add("in", "pm", sender, text, chat=sender, **extra)
         elif kind == "broadcast":
-            self._notify(self._add("in", "broadcast", sender, text, chat=FREQ))
+            self._add("in", "broadcast", sender, text, chat=FREQ)
         elif kind == "selcal":
             freqs = str(evt.get("frequencies", ""))
-            msg = self._add("in", "selcal", sender, f"SELCAL alert{' on ' + freqs if freqs else ''}", chat=FREQ, urgent=2)
-            self._notify(msg, priority=5)
+            self._add("in", "selcal", sender, f"SELCAL alert{' on ' + freqs if freqs else ''}", chat=FREQ, urgent=2)
         elif kind == "radio":
             me = self.vpilot_callsign or self.callsign
             mentioned = bool(me) and me in text.upper()
             alert = mentioned or bool(self.cfg.get("vpilot_all_frequency"))
-            # frequency text for others isn't "unread" (no counters, no notification), but it's new until you look at
-            # the frequency chat: the panel icon shows a small grey dot for it ("quiet")
-            msg = self._add("in", "radio", sender, text, chat=FREQ, freq=str(evt.get("frequencies", "")),
-                            mention=mentioned, acked=not alert, quiet=not alert)
-            if alert:
-                self._notify(msg)
+            # frequency text for others isn't "unread" (no counters), but it's new until you look at the frequency
+            # chat: the panel icon shows a small grey dot for it ("quiet")
+            self._add("in", "radio", sender, text, chat=FREQ, freq=str(evt.get("frequencies", "")),
+                      mention=mentioned, acked=not alert, quiet=not alert)
         elif kind == "atis":
             lines = [repair(str(x)) for x in (evt.get("lines") or [])]
             with self.lock:

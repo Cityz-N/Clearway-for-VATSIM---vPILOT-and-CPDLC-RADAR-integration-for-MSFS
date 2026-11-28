@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- Phone notifications removed, at VATSIM's request: no more ntfy notifications or quick replies from the lock screen, and their settings (notifications on/off, topic, "Send test", mute while the panel is open) are gone. The phone page itself is unchanged: it shows your messages while it's open. On VATSIM, monitoring your network activity at all times is mandatory
+
 ## 1.5.1
 
 - MSFS panel, peek: a long message shows in full and scrolls inside the peek (mouse wheel, or the bar on its right), with its answer buttons below it. It was cut off after 320 characters

@@ -350,8 +350,6 @@
       $("setCid").value = st.vatsim_cid || "";
       $("setCallsign").value = st.callsign_override || "";
     }
-    $("setNtfy").checked = st.ntfy_enabled;
-    $("setMute").checked = st.mute_phone_when_panel_open;
     $("setAdsc").checked = st.adsc_enabled;
     $("setBrowser").checked = st.open_browser_on_start;
     $("setVpAuto").checked = st.vpilot_auto_connect;
@@ -364,8 +362,6 @@
       : vp.connected ? `Plugin running · vPilot connected as ${vp.callsign}` : "Plugin running · vPilot not connected to VATSIM";
     $("vpDot").className = "dot " + (!vp.active ? "" : vp.connected ? "online" : "connecting");
     $("vtextNote").textContent = vp.active && vp.connected ? `As ${vp.callsign}` : "vPilot offline";
-    $("topic").textContent = st.ntfy_topic;
-    $("panelState").textContent = s.panel_active ? "(panel open now)" : "";
 
     const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
     $("pairCard").hidden = !isLocal || !s.base_url;
@@ -531,7 +527,7 @@
     const ok = await act("settings", { hoppie_logon: $("setLogon").value.trim(), vatsim_cid: $("setCid").value.trim(), callsign_override: $("setCallsign").value.trim() }, "Saved");
     if (ok) { settingsDirty = false; $("setLogon").value = ""; }
   };
-  const toggles = { setNtfy: "ntfy_enabled", setMute: "mute_phone_when_panel_open", setAdsc: "adsc_enabled", setBrowser: "open_browser_on_start",
+  const toggles = { setAdsc: "adsc_enabled", setBrowser: "open_browser_on_start",
     setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setKeys: "panel_capture_keys" };
   Object.entries(toggles).forEach(([id, k]) => $(id).addEventListener("change", (e) => act("settings", { [k]: e.target.checked })));
   document.querySelectorAll("#setTheme button").forEach((b) => b.addEventListener("click", () => {
@@ -546,12 +542,6 @@
     act("settings", { theme_colors: { [t]: null } }, `${THEME_NAMES[t]} reset`);
   });
 
-  $("copyTopic").onclick = async () => {
-    try { await navigator.clipboard.writeText(state.settings.ntfy_topic); toast("Topic copied"); }
-    catch (e) { toast("Select the topic and copy it manually", true); }
-  };
-  $("testNotif").onclick = () => act("test-notification", {}, "Test sent. Check your phone.");
-  $("newTopic").onclick = () => { if (confirm("Create a new topic? You'll need to subscribe to it again in the ntfy app.")) act("new-topic", {}, "New topic created"); };
 
   // ---------- loop ----------
   // small API for vp.js (vPilot tab and notepad)

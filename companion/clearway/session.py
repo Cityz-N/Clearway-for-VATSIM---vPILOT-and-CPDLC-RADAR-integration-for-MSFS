@@ -12,7 +12,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from . import notify, vatsim
+from . import vatsim
 from .config import Config
 from .hoppie import HoppieClient, HoppieError, Incoming, build_cpdlc, parse_cpdlc
 from .tags import classify
@@ -324,16 +324,15 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
                     self._on_adsc(item)
                 else:
                     kind = "info" if item.sender == "SERVER" or item.kind == "inforeq" else "telex"
-                    msg = self._add("in", kind, item.sender, item.packet.strip())
-                    self._notify(msg)
+                    self._add("in", kind, item.sender, item.packet.strip())
             except Exception:
                 log.exception("Failed to handle %s", item)
 
     def _on_cpdlc(self, item: Incoming) -> None:
         pkt = parse_cpdlc(item.packet)
         if pkt is None:
-            msg = self._add("in", "telex", item.sender, item.packet)
-            return self._notify(msg)
+            self._add("in", "telex", item.sender, item.packet)
+            return
 
         text = pkt.text
         unit = UNIT_RE.search(text)
@@ -413,7 +412,6 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
                         break
             msg = self._add("in", "cpdlc", item.sender, display,
                             min=pkt.min, mrn=pkt.mrn, ra=pkt.ra, status=status, linked=linked)
-        self._notify(msg)
 
     def _on_adsc(self, item: Incoming) -> None:
         words = item.packet.upper().split()
@@ -486,34 +484,7 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
                 except ValueError:
                     pass
 
-    # ------------------------------------------------------------ notifications
-    def _notify(self, msg: dict, priority: int | None = None) -> None:
-        if not self.cfg.get("ntfy_enabled") or not self.cfg.get("ntfy_topic"):
-            return
-        # the phone stays quiet while the panel is open, unless its notifications are paused
-        if self.cfg.get("mute_phone_when_panel_open") and self.panel_active() and not self.panel_paused:
-            return
-        key = self.cfg.get("pair_key")
-        title = {"cpdlc": "CPDLC", "telex": "Telex", "info": "Info", "pm": "Message", "radio": "Frequency",
-                 "broadcast": "Broadcast", "selcal": "SELCAL"}.get(msg["kind"], "Message")
-        options = reply_options(msg)
-        actions = [notify.quick_action(o, self.base_url, key, msg["id"], o) for o in options] if self.base_url else None
-        click = f"{self.base_url}/?k={key}#m{msg['id']}" if self.base_url else None
-        notify.publish(
-            self.cfg.get("ntfy_server"), self.cfg.get("ntfy_topic"),
-            f"{title} · {msg['station']}", msg["text"] or "(empty message)",
-            priority=priority or (5 if options else 4),
-            tags={"cpdlc": ["airplane"], "selcal": ["bell"], "broadcast": ["loudspeaker"],
-                  "radio": ["radio"]}.get(msg["kind"], ["envelope"]),
-            click=click, actions=actions,
-        )
-
-    def test_notification(self) -> None:
-        notify.publish(self.cfg.get("ntfy_server"), self.cfg.get("ntfy_topic"),
-                       "Clearway test", "Notifications are working. Clear skies!",
-                       priority=4, tags=["white_check_mark"],
-                       click=f"{self.base_url}/?k={self.cfg.get('pair_key')}" if self.base_url else None)
-
+    # (1.5.2) phone notifications (ntfy) were removed at VATSIM's request
     # ------------------------------------------------------------ user actions
     def _require_online(self) -> None:
         if self.status != "online":
@@ -696,9 +667,8 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
             req["reply"] = ", ".join(cs for cs, _ in found)
             self._bump()
         for cs, a in found:
-            msg = self._add("in", "info", cs, " ".join(a["lines"]) + (f" ({a['f']})" if a.get("f") else ""),
-                            linked=req["id"])
-            self._notify(msg)
+            self._add("in", "info", cs, " ".join(a["lines"]) + (f" ({a['f']})" if a.get("f") else ""),
+                      linked=req["id"])
 
     # ------------------------------------------------------------ notepad
     def _notes_path(self):

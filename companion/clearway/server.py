@@ -221,9 +221,7 @@ class Handler(BaseHTTPRequestHandler):
             active = self.keys.set_capture(bool(body.get("on")))
             return self._json({"ok": True, "active": active, "seq": self.keys.seq})
         try:
-            if action == "quick":            # tapped button on a phone notification
-                s.reply(int(query["id"][0]), query["r"][0])
-            elif action == "connect":
+            if action == "connect":
                 s.connect()
             elif action == "disconnect":
                 s.disconnect()
@@ -318,11 +316,6 @@ class Handler(BaseHTTPRequestHandler):
                 if not self._is_local():
                     return self._json({"error": "only available on this PC"}, 403)
                 return self._json({"ok": True, "key": s.cfg.get("pair_key")})
-            elif action == "test-notification":
-                s.test_notification()
-            elif action == "new-topic":
-                s.cfg.regenerate_topic()
-                s._bump()
             else:
                 return self._json({"error": "unknown action"}, 404)
         except (KeyError, TypeError, ValueError) as exc:

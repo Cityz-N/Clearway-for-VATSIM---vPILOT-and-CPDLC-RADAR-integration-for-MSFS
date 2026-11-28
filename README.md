@@ -4,7 +4,7 @@
 
 A small Windows companion app feeds an in-game MSFS toolbar panel (a floating icon you put anywhere) and a phone web app (iPhone or Android). Both stay in sync.
 
-<p align="center"><img src="docs/fs-hero.png" width="820" alt="Clearway in MSFS and on the phone"></p>
+<p align="center"><img src="docs/fs-hero.png" width="820" alt="Clearway in MSFS"></p>
 <p align="center"><img src="docs/clearway-demo.webp" width="820" alt="Animation: SELCAL, CPDLC clearance, vPilot chat, CPDLC answer from the peek window, Radar"></p>
 <p align="center"><img src="docs/howto-vpilot.png" width="820" alt="vPilot window"></p>
 <p align="center"><img src="docs/howto-cpdlc.png" width="820" alt="CPDLC window"></p>
@@ -26,18 +26,17 @@ A small Windows companion app feeds an in-game MSFS toolbar panel (a floating ic
 | **SELCAL** | Codes no one on VATSIM is using, SimBrief import, check any code |
 | **Radar** (MSFS panel) | Live VATSIM traffic, controllers and sectors, airport info. Detach it into its own window |
 
-**Also:** phone notifications with quick replies (free ntfy app) · right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad · METAR, TAF and ATIS · light or dark theme · runs as a small tray app
+**Also:** right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad · METAR, TAF and ATIS · light or dark theme · runs as a small tray app
 
 ## How it works
 
 ```
  Hoppie ACARS  ◄──►  Clearway (your PC)  ◄──►  MSFS panel  (localhost)
-                         │      ▲
-                         │      └──────────►  phone web app (home Wi-Fi) 
-                         └──► ntfy.sh ─────►  phone lock-screen notifications
+                                ▲
+                                └──────────►  phone web app (home Wi-Fi)
 ```
 
-Only the companion talks to Hoppie, so the phone and the panel never compete for messages. Your Hoppie logon code stays on your PC. Notifications contain only the message text.
+Only the companion talks to Hoppie, so the phone and the panel never compete for messages. Your Hoppie logon code stays on your PC.
 
 ## Setup
 
@@ -81,9 +80,9 @@ vPilot doesn't let plugins set the squawk code or tune radios, so `.x`/`.squawk`
 1. Make sure the phone is on the same Wi-Fi as the PC.
 2. In Clearway on the PC, open **Settings** and scan the **Pair your phone** QR code with the phone's camera.
 3. Add the page to your home screen: on iPhone, Safari **Share → Add to Home Screen**; on Android, Chrome **⋮ → Add to Home screen**.
-4. For notifications, install **ntfy** from the App Store or Google Play (free, no account). Tap **+** and subscribe to the topic shown in Clearway's Settings. Press **Send test** to check.
 
-> Notifications arrive anywhere, but replying from the phone needs your home Wi-Fi.
+> **The phone doesn't send notifications.** It shows your messages only while the page is open, and it doesn't replace watching the sim: on VATSIM, monitoring your network activity (frequency, private messages, CPDLC) at all times is mandatory.
+
 ### In the sim
 
 Click the Clearway icon in the toolbar. A small round icon appears:
@@ -110,7 +109,7 @@ While you type in a panel text field, Clearway keeps the keys away from MSFS key
 ## Using it
 
 1. In **Requests → ATC logon**, enter the station (e.g. `EGGX`, `CZQX`, `KZNY`) and press **Log on**.
-2. Messages from ATC appear with answer buttons. Answer from the phone, the panel, or straight from the notification.
+2. Messages from ATC appear with answer buttons. Answer from the panel or the phone.
 3. Tap a message without answer options to acknowledge it.
 
 ## Building from source
@@ -162,7 +161,7 @@ For sites like flightsim.to, `python tools/make_release_zip.py` builds one all-i
 
 ```
 companion/            Python companion (no third-party packages)
-  clearway/           Hoppie client, CPDLC session, ntfy, web server
+  clearway/           Hoppie client, CPDLC session, web server
   web/                phone and desktop web app
 msfs-panel/           MSFS toolbar panel package sources
 vpilot-plugin/        vPilot plugin (C#) that bridges vPilot and Clearway
@@ -176,7 +175,7 @@ tools/                build scripts, icon generator, mock Hoppie server
 - QR codes by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
 - MSFS panel font: [Selawik](https://github.com/microsoft/Selawik) by Microsoft ([SIL Open Font License 1.1](msfs-panel/html_ui/InGamePanels/ClearwayPanel/fonts/Selawik-OFL.txt)).
 
-Clearway is not affiliated with Hoppie, VATSIM, vPilot, ntfy or Microsoft. It's for flight simulation only.
+Clearway is not affiliated with Hoppie, VATSIM, vPilot or Microsoft. It's for flight simulation only.
 
 ## License
 

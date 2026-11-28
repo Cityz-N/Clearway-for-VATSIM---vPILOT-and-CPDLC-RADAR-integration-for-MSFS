@@ -68,12 +68,13 @@ QUICK START
    then add the page to your home screen:
      - iPhone: Safari > Share > Add to Home Screen
      - Android: Chrome > menu (three dots) > Add to Home screen
-   For lock-screen notifications, install the free "ntfy" app (App Store or Google Play)
-   and subscribe to the topic shown in Settings; these work even away from home.
    If the phone can't connect: allow Clearway on "Private networks" in Windows Firewall,
    make sure your Windows network is set to Private, and avoid guest Wi-Fi networks.
+   The phone doesn't send notifications: it shows your messages only while the page is
+   open. It doesn't replace watching the sim: on VATSIM, monitoring your network activity
+   (frequency, private messages, CPDLC) at all times is mandatory.
 
-Clearway is not affiliated with Hoppie, VATSIM, vPilot, ntfy or Microsoft.
+Clearway is not affiliated with Hoppie, VATSIM, vPilot or Microsoft.
 For flight simulation only. MIT License.
 """
 
