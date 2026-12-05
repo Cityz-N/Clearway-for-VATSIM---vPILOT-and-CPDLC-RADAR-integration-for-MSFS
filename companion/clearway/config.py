@@ -39,6 +39,7 @@ DEFAULTS = {
     "hoppie_url": "http://www.hoppie.nl/acars/system/connect.html",
     # (1.5.2) phone notifications (ntfy) removed at VATSIM's request: their settings are no longer read, so an old
     # config.json drops them the next time it's saved
+    "panel_glass": False,             # (1.5.3) the MSFS panel's "Glass" look (shine, rim, glass pills on the active tab/chat)
     # Behaviour
     "adsc_enabled": True,
     "open_browser_on_start": False,   # Clearway lives in the tray; double-click to open
@@ -144,7 +145,7 @@ class Config:
         """Update editable settings from the UI. Unknown keys are ignored."""
         editable = {
             "hoppie_logon": str, "vatsim_cid": str, "callsign_override": str,
-            "adsc_enabled": bool, "open_browser_on_start": bool, "theme": str,
+            "adsc_enabled": bool, "open_browser_on_start": bool, "theme": str, "panel_glass": bool,
             "vpilot_auto_connect": bool, "vpilot_all_frequency": bool,
             "vpilot_callsign": str, "vpilot_type": str, "vpilot_selcal": str, "vpilot_observer": bool,
             "panel_capture_keys": bool, "simbrief_user": str, "vdgs_tsat": bool, "quit_with_vpilot": bool,
@@ -182,6 +183,7 @@ class Config:
             "theme": self.values.get("theme", "dark"),
             "theme_colors": self.values.get("theme_colors") or {},
             "map_colored": bool(self.values.get("map_colored", False)),
+            "panel_glass": bool(self.values.get("panel_glass", False)),
             "vpilot_auto_connect": self.values.get("vpilot_auto_connect", True),
             "vpilot_all_frequency": self.values.get("vpilot_all_frequency", False),
             "vdgs_tsat": self.values.get("vdgs_tsat", True),

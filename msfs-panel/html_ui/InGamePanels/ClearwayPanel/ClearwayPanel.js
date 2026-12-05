@@ -216,6 +216,8 @@
     var bgNow = on ? ((edits && edits.bg) || THEME_DEFAULTS[t].bg) : THEME_DEFAULTS[t].bg;
     root.classList.toggle("light", lum(bgNow) > 0.4);
     root.classList.toggle("black", t === "black");
+    // (1.5.3) the Glass look (Settings), over whichever theme; off while squawking 7700 (the red stays plain)
+    root.classList.toggle("glass", !!st.panel_glass && !emergency);
     var key = on ? t + JSON.stringify(edits || {}) : "";
     root.classList.toggle("cw-themed", on);
     if (key === themeKey) return;

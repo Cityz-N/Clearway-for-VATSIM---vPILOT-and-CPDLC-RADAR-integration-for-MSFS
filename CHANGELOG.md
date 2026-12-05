@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.3
+
+- MSFS panel: **Glass look**, an option in Settings > Options (off by default), over any theme: a shine across the card, a bright rim along its top edge, a soft inner glow, rounder corners, and a glass pill on the open tab and chat. The theme still sets the colours, and how see-through the card is (Colours > Transparency). Off while squawking 7700
+
 ## 1.5.2
 
 - Phone notifications removed, at VATSIM's request: no more ntfy notifications or quick replies from the lock screen, and their settings (notifications on/off, topic, "Send test", mute while the panel is open) are gone. The phone page itself is unchanged: it shows your messages while it's open. On VATSIM, monitoring your network activity at all times is mandatory

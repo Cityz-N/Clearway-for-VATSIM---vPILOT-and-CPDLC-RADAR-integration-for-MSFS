@@ -302,6 +302,7 @@
     if (document.activeElement !== $("teAlpha")) $("teAlpha").value = Math.round(c.alpha * 100);
     $("teAlphaV").textContent = Math.round(c.alpha * 100) + "%";
     $("setMapCol").checked = !!st.map_colored;
+    $("setGlass").checked = !!st.panel_glass;
     $("teMap").classList.toggle("off", !st.map_colored);
     // the preview: the card's glass over a bright and a dark scene, its box, faint text and the icon
     const card = $("tePrev").querySelector(".te-card");
@@ -536,6 +537,7 @@
   document.querySelectorAll("#te input[type=color]").forEach((i) => i.addEventListener("input", () => teSet(i.dataset.k, i.value)));
   $("teAlpha").addEventListener("input", (e) => teSet("alpha", +e.target.value / 100));
   $("setMapCol").addEventListener("change", (e) => act("settings", { map_colored: e.target.checked }));
+  $("setGlass").addEventListener("change", (e) => act("settings", { panel_glass: e.target.checked }));
   $("panelReset").addEventListener("click", () => act("panel_reset", {}, "Panel positions reset"));
   $("teReset").addEventListener("click", () => {
     const t = teTheme; delete teLocal[t]; clearTimeout(teTimer);

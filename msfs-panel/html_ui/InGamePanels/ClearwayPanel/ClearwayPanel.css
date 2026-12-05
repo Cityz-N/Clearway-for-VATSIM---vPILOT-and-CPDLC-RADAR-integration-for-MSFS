@@ -1140,3 +1140,47 @@ canvas.cw-tring { pointer-events: none; }
 .rq-f.two { width: 66.3%; }
 .rq-sub { margin-bottom: 0.32em; }
 .rq-sub .rq-k { display: flex; align-items: center; justify-content: center; padding: 0; margin-bottom: 0; }
+
+/* ================= (1.5.3) Glass look (Settings > Options > Glass look), over any theme =================
+   The theme still sets the colours and how see-through the card is (Colours > Transparency); Glass adds light on
+   top: a shine across the card (brighter at the top left), a bright rim along its top edge, a soft inner glow,
+   rounder corners, and a glass pill on the active tab and chat only (user: not on buttons or the header icons).
+   Only gradients, borders and inset shadows: the sim's browser can't blur what's behind the card. Rings are inset
+   shadows, not borders, so nothing changes size when Glass is switched on. Off while squawking 7700. */
+#cw-root.glass #cw-card, #cw-root.glass #cw-notes-win, #cw-root.glass #cw-peek {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 30%,
+    rgba(255, 255, 255, 0.02) 58%, rgba(255, 255, 255, 0.09) 100%) !important;
+  border-top-color: rgba(255, 255, 255, 0.8) !important; border-right-color: rgba(255, 255, 255, 0.32) !important;
+  border-bottom-color: rgba(255, 255, 255, 0.24) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.12),
+    inset 0 0 2.2em rgba(255, 255, 255, 0.06) !important;
+}
+#cw-root.glass #cw-card, #cw-root.glass #cw-notes-win { border-left-color: rgba(255, 255, 255, 0.32) !important; border-radius: 1.35em; }
+#cw-root.glass #cw-head { border-bottom-color: rgba(255, 255, 255, 0.14); }
+/* the active tab and chat chip (and the chosen request kind): glass pills, their own colour kept */
+#cw-root.glass .cw-tab.on, #cw-root.glass .cw-chip-tab.on, #cw-root.glass .rq-k.on {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.26) 0%, rgba(255, 255, 255, 0) 62%);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.55);
+  border-radius: 999px;
+}
+/* messages: a faint shine and a lit top edge (their border stays) */
+#cw-root.glass .cw-vmsg, #cw-root.glass .cw-msg {
+  background-image: linear-gradient(170deg, rgba(255, 255, 255, 0.11) 0%, rgba(255, 255, 255, 0) 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+/* the icon: a glass bead (its colour states unchanged underneath) */
+#cw-root.glass #cw-bubble { background-image: radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 55%); }
+/* Light themes: the white light vanishes on a pale card, so a touch of dark outlines the glass instead */
+#cw-root.glass.light #cw-card, #cw-root.glass.light #cw-notes-win, #cw-root.glass.light #cw-peek {
+  border-right-color: rgba(30, 40, 70, 0.16) !important; border-bottom-color: rgba(30, 40, 70, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 2.2em rgba(255, 255, 255, 0.35) !important;
+}
+#cw-root.glass.light #cw-card, #cw-root.glass.light #cw-notes-win { border-left-color: rgba(30, 40, 70, 0.16) !important; }
+#cw-root.glass.light .cw-tab.on, #cw-root.glass.light .cw-chip-tab.on, #cw-root.glass.light .rq-k.on {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.75) 0%, rgba(255, 255, 255, 0) 65%);
+  box-shadow: inset 0 0 0 1px rgba(30, 40, 70, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+#cw-root.glass.light .cw-vmsg, #cw-root.glass.light .cw-msg {
+  background-image: linear-gradient(170deg, rgba(255, 255, 255, 0.5) 0%, rgba(255, 255, 255, 0) 70%);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
