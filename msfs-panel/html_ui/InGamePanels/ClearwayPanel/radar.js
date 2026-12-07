@@ -1066,6 +1066,22 @@
     }
     if (best && (!ab || bd < Math.max(ad, 9))) return { kind: "pilot", key: best.cs };
     if (ab) return { kind: "airport", key: ab.icao };
+    // (1.5.35) inside an approach circle (the dashed 30 nm ring of an approach controller with no sector shape):
+    // that airport's card. It did nothing (user test); the nearest centre wins when circles overlap
+    if (opts.atc && atc && atc.circles.length) {
+      var ws0 = worldSize(), bestC = null, bcd = 1e9;
+      for (i = 0; i < atc.circles.length; i++) {
+        var cc = atc.circles[i], rr = (30 / 60) / 360 * ws0 / Math.cos(cc.lat * Math.PI / 180);
+        var dx0 = sx(cc.mx, ws0) - x, dy0 = sy(cc.my, ws0) - y, d0 = Math.sqrt(dx0 * dx0 + dy0 * dy0);
+        if (d0 <= rr && d0 < bcd) { bcd = d0; bestC = cc; }
+      }
+      if (bestC) {
+        for (i = 0; i < atc.airports.length; i++) {
+          var apx = atc.airports[i];
+          if ((apx.c || []).some(function (k) { return k.cs === bestC.cs; })) return { kind: "airport", key: apx.icao };
+        }
+      }
+    }
     if (opts.atc && atc) {
       var ws = worldSize(), mx = view.x + (x - W / 2) / ws, my = view.y + (y - H / 2) / ws, found = null, fa = 1e9;
       for (i = 0; i < atc.sectors.length; i++) {

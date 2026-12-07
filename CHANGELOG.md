@@ -6,6 +6,7 @@
 - MSFS panel, vPilot: the chat opens on the newest message (it could open at the top), when the tab or the card opens and when you switch chats
 - MSFS panel, peek: it stays open as long as the cursor is over it (in the sim it could close under the cursor), and 5 seconds instead of 3 after the cursor leaves. With the card open, it no longer covers the card: it shows next to the icon, or right, left, below or above the card, wherever it fits
 - Radar: the distance to the arrival airport, at the end of an aircraft's line, is on a dark box so it reads over the map
+- Radar: a click inside an approach circle (the dashed 30 nm ring of an approach controller with no sector shape) opens that airport's card; it did nothing
 - Themes: Transparency goes all the way down to 1% (it stopped at 30%)
 
 ## 1.5.3
