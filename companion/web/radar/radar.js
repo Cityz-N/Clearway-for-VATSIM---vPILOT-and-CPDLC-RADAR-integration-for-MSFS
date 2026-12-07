@@ -1132,6 +1132,8 @@
       if (arrSel.indexOf(pick.key) >= 0) { toggleArrLine(pick.key); selected = null; }
       else toggleArrLine(pick.key);
     }
+    // (1.5.3) a click on empty map with nothing selected (the first one closed the details) clears every arrival line
+    if (!pick && !prevSel && arrSel.length) arrSel = [];
     // a newly opened airport card shows its controllers folded (callsign + frequency); click one to open it
     if (pick && pick.kind === "airport" && !same) {
       var apc = findAtcAirport(pick.key);
@@ -1606,9 +1608,9 @@
       // (1.5.0) small square buttons with symbols instead of text (zoom, my aircraft, labels, ATC, display size)
       '<div id="rd-zin" class="btn ico" title="Zoom in"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></div>' +
       '<div id="rd-zout" class="btn ico" title="Zoom out"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></div>' +
+      // (1.5.3) a plane (the old crosshair looked too much like the range rings' circle): outlined, filled while tracking
       '<div id="rd-me" class="btn tog target" title="Centre on my aircraft (click again to keep tracking it)">' +
-        '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.5"/><circle class="dot" cx="12" cy="12" r="1.8"/>' +
-        '<path d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/></svg></div>' +
+        '<svg viewBox="0 0 24 24"><path class="dot" d="M12 2.5c.8 0 1.4.9 1.4 2v5.2l7.1 4.2v2l-7.1-2.1v4.1l2.2 1.6v1.7L12 20.4l-3.6.8v-1.7l2.2-1.6v-4.1l-7.1 2.1v-2l7.1-4.2V4.5c0-1.1.6-2 1.4-2z"/></svg></div>' +
       '<span class="sep"></span>' +
       // labels: a tag with two text lines; ATC: a control tower; display size: a big and a small A
       '<div id="rd-tLabels" class="btn tog ico on" title="Aircraft labels"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 10.5h10M7 14h6"/></svg></div>' +

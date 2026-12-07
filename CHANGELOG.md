@@ -3,6 +3,8 @@
 ## 1.5.3
 
 - MSFS panel: **Glass look**, an option in Settings > Options (off by default), over any theme: a shine across the card, a bright rim along its top edge, a soft inner glow, rounder corners, and a glass pill on the open tab and chat. The theme still sets the colours, and how see-through the card is (Colours > Transparency). Off while squawking 7700
+- Radar: a click on an empty part of the map, with nothing selected, clears all the arrival lines (the first click still only closes an aircraft's details)
+- Radar: the "centre on my aircraft" button shows a plane (outlined, filled while tracking) instead of a crosshair, which looked too much like the range rings button
 
 ## 1.5.2
 
