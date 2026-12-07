@@ -96,7 +96,7 @@ def _merge_theme_colors(current: dict, update: dict) -> dict:
                 cur[k] = _hex(v)
             elif k == "alpha":
                 try:
-                    cur[k] = round(max(0.3, min(1.0, float(v))), 2)
+                    cur[k] = round(max(0.01, min(1.0, float(v))), 2)   # (1.5.35) down to 1% (it stopped at 30%)
                 except (TypeError, ValueError):
                     pass
     return out

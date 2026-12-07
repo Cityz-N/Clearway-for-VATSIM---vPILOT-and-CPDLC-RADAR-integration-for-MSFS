@@ -479,10 +479,12 @@
     el("cw-notes-btn").classList.toggle("on", notesOpen);
     if (!notesOpen || notesDetached) resetNotesGrow();   // leaving the notepad: the card's normal size again
     lastChatKey = "";
+    if (t === "vpilot") chatToBottom = true;
     if (state) render();
     if (t === "cpdlc" && reqOpen && !notesOpen) renderFields();   // the request fields measured once they show
     placeCard();
     updateCardGrip();
+    if (t === "vpilot") { chatEnd(); setTimeout(chatEnd, 0); setTimeout(chatEnd, 200); }   // after the card took its size
   }
 
   // ------------------------------------------------------------ render: vPilot
@@ -662,31 +664,60 @@
   }
 
   function vpBubble(m) {
+    // (1.5.35) × deletes a vPilot message, like in the CPDLC tab (it can be restored from the chat's end until Clearway quits)
+    var del = "<span class=\"cw-del\" data-vdel=\"" + m.id + "\" title=\"Delete\">" + X_ICON + "</span>";
     var time = "<span class=\"cw-time\">" + utc(m.ts) + "</span>";
     if (m.kind === "vsys") return "<div class=\"cw-sys" + sysOld(m) + "\" data-ts=\"" + (m.ts || 0) + "\">" + esc(m.text) + "</div>";
-    if (m.kind === "vinfo") return "<div class=\"cw-vinfo\"><div class=\"cw-meta\"><span class=\"cw-station\">" + esc(m.station) + "</span>" + time + "</div><div class=\"cw-pre\">" + esc(m.text) + "</div></div>";
-    if (m.kind === "selcal") return "<div class=\"cw-valert selcal\"><b>SELCAL</b> " + esc(m.station) + " - " + esc(m.text) + "</div>";
-    if (m.kind === "broadcast") return "<div class=\"cw-valert broadcast\"><b>Broadcast</b> " + esc(m.station) + ": " + esc(m.text) + "</div>";
+    if (m.kind === "vinfo") return "<div class=\"cw-vinfo\"><div class=\"cw-meta\"><span class=\"cw-station\">" + esc(m.station) + "</span>" + time + del + "</div><div class=\"cw-pre\">" + esc(m.text) + "</div></div>";
+    if (m.kind === "selcal") return "<div class=\"cw-valert selcal\"><b>SELCAL</b> " + esc(m.station) + " - " + esc(m.text) + del + "</div>";
+    if (m.kind === "broadcast") return "<div class=\"cw-valert broadcast\"><b>Broadcast</b> " + esc(m.station) + ": " + esc(m.text) + del + "</div>";
     var out = m.dir === "out";
     var st = "";
     if (out && m.status === "sending") st = "Sending...";
     if (out && m.status === "failed") st = "Not delivered" + (m.error ? ": " + esc(m.error) : "");
     var who = out ? (m.station === "SUPERVISORS" ? "You to supervisors" : "You") : esc(m.station);
     return "<div class=\"cw-vmsg " + (out ? "out" : "in") + (m.mention ? " mention" : "") + (!out && !m.acked ? " unread" : "") + "\">" +
-      "<div class=\"cw-meta\"><span class=\"cw-station\">" + who + "</span>" + (m.freq ? "<span class=\"cw-freq\">" + esc(m.freq) + "</span>" : "") + time + "</div>" +
+      "<div class=\"cw-meta\"><span class=\"cw-station\">" + who + "</span>" + (m.freq ? "<span class=\"cw-freq\">" + esc(m.freq) + "</span>" : "") + time + del + "</div>" +
       "<div class=\"cw-vtext\">" + esc(m.text) + "</div>" + (st ? "<div class=\"cw-state\">" + st + "</div>" : "") + "</div>";
   }
 
   function renderChat() {
     var box = el("cw-vp-chat");
     var msgs = vpMessages().filter(function (m) { return (m.chat || "FREQ") === activeChat; });
-    var key = activeChat + ":" + msgs.map(function (m) { return m.id + m.status + (m.acked ? 1 : 0); }).join(",");
+    var vtrash = ((state && state.trash) || []).filter(function (m) { return VP[m.kind] && m.kind !== "vsys"; });
+    var key = activeChat + ":" + msgs.map(function (m) { return m.id + m.status + (m.acked ? 1 : 0); }).join(",") +
+      "|" + vtrash.map(function (m) { return m.id; }).join(",") + (vpTrashOpen ? "o" : "");
     if (key === lastChatKey) return;
     lastChatKey = key;
     var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 60;
+    // (1.5.35) another chat, or the tab just opened: start at the newest message
+    var fresh = chatToBottom || activeChat !== lastChatShown;
+    chatToBottom = false; lastChatShown = activeChat;
     box.innerHTML = msgs.length ? msgs.slice(-60).map(vpBubble).join("")
       : "<div class=\"cw-empty\">" + (activeChat === "FREQ" ? "Frequency text and controller info appear here." : "No messages with " + esc(activeChat) + " yet.") + "<br/>Type .help for commands.</div>";
-    if (nearBottom || !box.getAttribute("data-scrolled")) { box.scrollTop = box.scrollHeight; box.setAttribute("data-scrolled", "1"); }
+    box.innerHTML += vpTrashHtml(vtrash);
+    if (fresh || nearBottom || !box.getAttribute("data-scrolled")) { box.scrollTop = box.scrollHeight; box.setAttribute("data-scrolled", "1"); }
+  }
+  // (1.5.35) the chat opened at the top (user test): a hidden list can't be scrolled, so when the vPilot tab or card
+  // opens, the chat goes to its newest message once it has its size (the card is measured just after)
+  var chatToBottom = false, lastChatShown = "";
+  // (1.5.35) vPilot messages deleted this session, at the chat's end: "N deleted · Show", then Restore (as in CPDLC)
+  var vpTrashOpen = false;
+  function vpTrashHtml(t) {
+    if (!t.length) { vpTrashOpen = false; return ""; }
+    var html = "<div class=\"cw-trash-bar\"><span>" + t.length + " deleted</span><span class=\"cw-link\" data-vtrash-toggle=\"1\">" + (vpTrashOpen ? "Hide" : "Show") + "</span></div>";
+    if (vpTrashOpen) {
+      for (var i = 0; i < t.length && i < 15; i++) {
+        html += "<div class=\"cw-trash-row\"><span class=\"cw-trash-text\">" + esc((t[i].dir === "out" ? "You - " : t[i].station + " - ") + String(t[i].text)) +
+          "</span><span class=\"cw-link\" data-vrestore=\"" + t[i].id + "\">Restore</span></div>";
+      }
+      html += "<div class=\"cw-trash-all\"><span class=\"cw-link\" data-vrestore-all=\"1\">Restore all</span></div>";
+    }
+    return html;
+  }
+  function chatEnd() {
+    var box = el("cw-vp-chat");
+    if (box) box.scrollTop = box.scrollHeight;
   }
 
   // ATC list (1.4.0): filter chips by type (only the types online), two columns, Prim / Stby / Chat on each.
@@ -1820,9 +1851,23 @@
 
   // closes after a while, but never while the mouse is over it (the timer restarts on leaving)
   var peekHover = false;
+  // (1.5.35) where the mouse really is: in the sim, moving between the peek's parts can send a "mouse left" with no
+  // destination, which cleared peekHover and closed the peek under the cursor (user test). So the close timer looks
+  // at the cursor itself: over the peek, it waits and checks again.
+  var lastMouse = { x: -1, y: -1 };
+  document.addEventListener("mousemove", function (e) { lastMouse.x = e.clientX; lastMouse.y = e.clientY; }, true);
+  function mouseOverPeek() {
+    var p = el("cw-peek");
+    if (!p || p.classList.contains("hidden")) return false;
+    var r = p.getBoundingClientRect();
+    return lastMouse.x >= r.left && lastMouse.x <= r.right && lastMouse.y >= r.top && lastMouse.y <= r.bottom;
+  }
   function armPeekClose(ms) {
     clearTimeout(peekTimer);
-    peekTimer = setTimeout(function () { if (!peekHover) hidePeek(); }, ms);
+    peekTimer = setTimeout(function () {
+      if (peekHover || mouseOverPeek()) { armPeekClose(1000); return; }   // still under the cursor: keep it
+      hidePeek();
+    }, ms);
   }
 
   function hidePeek() {
@@ -1971,8 +2016,23 @@
     }
     var x = right ? bx + bs + gap : bx - pw - gap;
     var y = d.down ? by : by + bs - ph;
-    p.style.left = Math.max(4, Math.min(window.innerWidth - pw - 4, x)) + "px";
-    p.style.top = Math.max(4, Math.min(window.innerHeight - ph - 4, y)) + "px";
+    var W = window.innerWidth, H = window.innerHeight;
+    function clampX(v) { return Math.max(4, Math.min(W - pw - 4, v)); }
+    function clampY(v) { return Math.max(4, Math.min(H - ph - 4, v)); }
+    // (1.5.35) with the card open, the peek never covers it (user): next to the icon if that's clear of the card,
+    // else right of the card, left of it, below it or above it, whichever fits on screen first
+    if (expanded) {
+      var c = el("cw-card").getBoundingClientRect();
+      var hits = function (px, py) { return px < c.right + 2 && px + pw > c.left - 2 && py < c.bottom + 2 && py + ph > c.top - 2; };
+      var fits = function (px, py) { return px >= 4 && py >= 4 && px + pw <= W - 4 && py + ph <= H - 4; };
+      var spots = [[x, clampY(y)], [c.right + gap, clampY(c.top)], [c.left - pw - gap, clampY(c.top)],
+                   [clampX(c.left), c.bottom + gap], [clampX(c.left), c.top - ph - gap]];
+      for (var i = 0; i < spots.length; i++) {
+        if (fits(spots[i][0], spots[i][1]) && !hits(spots[i][0], spots[i][1])) { x = spots[i][0]; y = spots[i][1]; break; }
+      }
+    }
+    p.style.left = clampX(x) + "px";
+    p.style.top = clampY(y) + "px";
   }
 
   // clicking the peek opens the card on that message
@@ -2825,7 +2885,11 @@
     if (expanded) tsatSeen();                  // opening the card counts as seeing the start-up window alert
     el("cw-bubble").classList.toggle("idle", !expanded && !(lastVp || lastCp) && !tsatAlertOn);
     el("cw-bubble").classList.toggle("q-faint", !expanded && !paused && !!(lastVp || lastCp) && !tsatAlertOn);
-    if (expanded) { lastChatKey = ""; placeCard(); poll(true); }
+    if (expanded) {
+      lastChatKey = ""; chatToBottom = true;                 // (1.5.35) the card opens on the newest vPilot message
+      placeCard(); poll(true);
+      if (tab === "vpilot") { setTimeout(chatEnd, 0); setTimeout(chatEnd, 250); }
+    }
   }
 
   function makeDraggable(handle, onClick) {
@@ -3168,7 +3232,7 @@
       if (e.relatedTarget && el("cw-peek").contains(e.relatedTarget)) return;   // moving between its children
       peekHover = false;
       if (peekUrgent || peekReplyOpen) return;                       // these stay until clicked / sent
-      armPeekClose(3000);
+      armPeekClose(5000);                                            // (1.5.35) 5 s after the mouse leaves (was 3 s)
     });
     makeDraggable(el("cw-head"), null);
     placementLock = load("CLEARWAY_LOCK", null);
@@ -3356,6 +3420,19 @@
       for (var i = 0; i < btns.length; i++) btns[i].classList.toggle("on", btns[i] === e.target);
     });
     el("cw-send").addEventListener("click", send);
+    // (1.5.35) the vPilot chat: delete a message, and show / restore the deleted ones at its end
+    el("cw-vp-chat").addEventListener("click", function (e) {
+      var t = e.target;
+      var d = pick(t, "data-vdel");
+      if (d) return act("delete", { id: +d }, null);
+      if (pick(t, "data-vtrash-toggle")) { vpTrashOpen = !vpTrashOpen; lastChatKey = ""; renderChat(); if (vpTrashOpen) chatEnd(); return placeCard(); }
+      var rs = pick(t, "data-vrestore");
+      if (rs) return act("restore", { id: +rs }, null);
+      if (pick(t, "data-vrestore-all")) {
+        var ids = ((state && state.trash) || []).filter(function (m) { return VP[m.kind]; }).map(function (m) { return m.id; });
+        ids.forEach(function (id) { act("restore", { id: id }, null); });   // only vPilot's (Restore all in Clearway would bring CPDLC back too)
+      }
+    });
     el("cw-list").addEventListener("click", function (e) {
       var t = e.target, H = "cw-hint";
       var r = pick(t, "data-reply");

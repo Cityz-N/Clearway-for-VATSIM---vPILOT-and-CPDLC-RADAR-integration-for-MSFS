@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.35
+
+- MSFS panel, vPilot: **delete messages**, like in the CPDLC tab: × after a message's time. Deleted messages can be shown and restored from the end of the chat ("N deleted · Show") until Clearway quits
+- MSFS panel, vPilot: the chat opens on the newest message (it could open at the top), when the tab or the card opens and when you switch chats
+- MSFS panel, peek: it stays open as long as the cursor is over it (in the sim it could close under the cursor), and 5 seconds instead of 3 after the cursor leaves. With the card open, it no longer covers the card: it shows next to the icon, or right, left, below or above the card, wherever it fits
+- Radar: the distance to the arrival airport, at the end of an aircraft's line, is on a dark box so it reads over the map
+- Themes: Transparency goes all the way down to 1% (it stopped at 30%)
+
 ## 1.5.3
 
 - MSFS panel: **Glass look**, an option in Settings > Options (off by default), over any theme: a shine across the card, a bright rim along its top edge, a soft inner glow, rounder corners, and a glass pill on the open tab and chat. The theme still sets the colours, and how see-through the card is (Colours > Transparency). Off while squawking 7700

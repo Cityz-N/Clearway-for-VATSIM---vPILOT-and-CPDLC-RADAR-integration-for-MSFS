@@ -653,8 +653,16 @@
       for (var k = 2; k < pts.length; k += 2) ctx.lineTo(pts[k], pts[k + 1]);
       ctx.strokeStyle = isMine ? "rgba(120, 230, 255, 0.95)" : "rgba(79, 209, 255, 0.75)"; ctx.lineWidth = isMine ? 1.8 : 1.4; ctx.stroke();
       var ex = pts[pts.length - 2], ey = pts[pts.length - 1];
+      // (1.5.35) on a dark rounded box: bare text was hard to read over the map and its lines (user test)
+      var lt = arr + " " + Math.round(nmBetween(lat, lon, a.lat, a.lon)).toLocaleString("en-US") + " nm";
+      var lw = ctx.measureText(lt).width + 10, lh = 15, lx = ex - lw / 2, ly = ey - 5 - 12;
+      ctx.fillStyle = "rgba(6, 12, 20, 0.82)";
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(lx, ly, lw, lh, 4); else ctx.rect(lx, ly, lw, lh);
+      ctx.fill();
+      ctx.strokeStyle = "rgba(79, 209, 255, 0.45)"; ctx.lineWidth = 1; ctx.stroke();
       ctx.fillStyle = "rgba(120, 230, 255, 0.95)";
-      ctx.fillText(arr + " " + Math.round(nmBetween(lat, lon, a.lat, a.lon)).toLocaleString("en-US") + " nm", ex, ey - 5);
+      ctx.fillText(lt, ex, ey - 5);
     }
     if (keep.length !== arrSel.length) arrSel = keep;
     ctx.textAlign = "left"; ctx.textBaseline = "alphabetic";
