@@ -1,4 +1,4 @@
-/* Clearway web app: phone + desktop UI for the local companion. */
+﻿/* Clearway web app: phone + desktop UI for the local companion. */
 (() => {
   "use strict";
 
@@ -248,10 +248,10 @@
 
   // ---- (1.5.0) theme editor: the MSFS panel's colours. Same defaults as ClearwayPanel.js THEME_DEFAULTS
   const THEME_DEFAULTS = {
-    dark: { bg: "#050e17", box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, sea: "#172131", land: "#39424f" },
-    black: { bg: "#000000", box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, sea: "#161616", land: "#363636" },
-    light: { bg: "#e4e8f0", box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, sea: "#2f4052", land: "#56616d" },
-    custom: { bg: "#1a1033", box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, sea: "#1b1430", land: "#3b3352" },
+    dark: { bg: "#050e17", box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, box_alpha: 0.5, sea: "#172131", land: "#39424f" },
+    black: { bg: "#000000", box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, box_alpha: 0.5, sea: "#161616", land: "#363636" },
+    light: { bg: "#e4e8f0", box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, box_alpha: 0.5, sea: "#2f4052", land: "#56616d" },
+    custom: { bg: "#1a1033", box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, box_alpha: 0.5, sea: "#1b1430", land: "#3b3352" },
   };
   const THEME_NAMES = { dark: "Dark", black: "Black", light: "Light", custom: "Custom" };
   let teLocal = {}, teTimer = null, teTheme = "dark";      // edits not saved yet (so the pickers don't jump back)
@@ -301,6 +301,9 @@
     document.querySelectorAll("#te input[type=color]").forEach((i) => { if (document.activeElement !== i && i.value !== c[i.dataset.k]) i.value = c[i.dataset.k]; });
     if (document.activeElement !== $("teAlpha")) $("teAlpha").value = Math.round(c.alpha * 100);
     $("teAlphaV").textContent = Math.round(c.alpha * 100) + "%";
+    const ba = c.box_alpha == null ? 0.5 : c.box_alpha;   // (1.5.35) the boxes inside the card: their own slider
+    if (document.activeElement !== $("teBoxAlpha")) $("teBoxAlpha").value = Math.round(ba * 100);
+    $("teBoxAlphaV").textContent = Math.round(ba * 100) + "%";
     $("setMapCol").checked = !!st.map_colored;
     $("setGlass").checked = !!st.panel_glass;
     $("teMap").classList.toggle("off", !st.map_colored);
@@ -309,12 +312,12 @@
     card.style.background = rgba(c.bg, c.alpha); card.style.color = c.text;
     card.querySelector(".te-head b").style.color = c.text;
     card.querySelector(".te-head i").style.background = c.accent;
-    const box = card.querySelector(".te-box"); box.style.background = rgba(c.box, 0.5); box.style.color = c.text;
+    const box = card.querySelector(".te-box"); box.style.background = rgba(c.box, ba); box.style.color = c.text;
     card.querySelector(".te-mut").style.color = rgba(c.text, 0.7);
     const ico = $("tePrev").querySelector(".te-ico"); ico.style.background = c.icon_bg; ico.style.borderColor = c.icon_fg; ico.querySelector("svg").style.fill = c.icon_fg;
     // readability: text against the glass over a bright scene and a dark one, and inside a box (warning only)
     const T = rgbOf(c.text), worst = Math.min(...[[232, 238, 245], [16, 22, 29]].map((scene) => {
-      const glass = over(rgbOf(c.bg), c.alpha, scene), boxed = over(rgbOf(c.box), 0.5, glass);
+      const glass = over(rgbOf(c.bg), c.alpha, scene), boxed = over(rgbOf(c.box), ba, glass);
       return Math.min(ratio(T, glass), ratio(T, boxed));
     }));
     $("teWarn").classList.toggle("hidden-block", worst >= 3);
@@ -536,6 +539,7 @@
   }));
   document.querySelectorAll("#te input[type=color]").forEach((i) => i.addEventListener("input", () => teSet(i.dataset.k, i.value)));
   $("teAlpha").addEventListener("input", (e) => teSet("alpha", +e.target.value / 100));
+  $("teBoxAlpha").addEventListener("input", (e) => teSet("box_alpha", +e.target.value / 100));
   $("setMapCol").addEventListener("change", (e) => act("settings", { map_colored: e.target.checked }));
   $("setGlass").addEventListener("change", (e) => act("settings", { panel_glass: e.target.checked }));
   $("panelReset").addEventListener("click", () => act("panel_reset", {}, "Panel positions reset"));

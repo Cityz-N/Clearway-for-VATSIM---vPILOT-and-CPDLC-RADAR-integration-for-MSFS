@@ -1,4 +1,4 @@
-/* Clearway MSFS toolbar panel.
+﻿/* Clearway MSFS toolbar panel.
    Talks to the Clearway companion on this PC (http://localhost:8787).
    Two tabs: vPilot (frequency + private chats, nearby ATC, transponder) and CPDLC.
    Written in plain ES2015 for the sim's Coherent GT browser; also runs in a normal browser for testing. */
@@ -189,10 +189,10 @@
   // gets a generated style over them: background, boxes, accent, text, icon background and symbol, transparency.
   // The defaults here are what the editor shows (the 1.4.0 contrast pass colours).
   var THEME_DEFAULTS = {
-    dark: { bg: "#050e17", box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, sea: "#172131", land: "#39424f" },
-    black: { bg: "#000000", box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, sea: "#161616", land: "#363636" },
-    light: { bg: "#e4e8f0", box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, sea: "#2f4052", land: "#56616d" },
-    custom: { bg: "#1a1033", box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, sea: "#1b1430", land: "#3b3352" }
+    dark: { bg: "#050e17", box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, box_alpha: 0.5, sea: "#172131", land: "#39424f" },
+    black: { bg: "#000000", box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, box_alpha: 0.5, sea: "#161616", land: "#363636" },
+    light: { bg: "#e4e8f0", box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, box_alpha: 0.5, sea: "#2f4052", land: "#56616d" },
+    custom: { bg: "#1a1033", box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, box_alpha: 0.5, sea: "#1b1430", land: "#3b3352" }
   };
   function rgbOf(h) { h = String(h || "#000000"); return [parseInt(h.substr(1, 2), 16) || 0, parseInt(h.substr(3, 2), 16) || 0, parseInt(h.substr(5, 2), 16) || 0]; }
   function rgba(h, a) { var c = rgbOf(h); return "rgba(" + c[0] + ", " + c[1] + ", " + c[2] + ", " + a + ")"; }
@@ -234,13 +234,17 @@
       P + " { --bg: " + c.bg + I + "--surface: " + c.box + I + "--surface-2: " + mixHex(c.box, c.text, 0.08) + I +
         "--line: " + mixHex(c.box, c.text, 0.14) + I + "--text: " + c.text + I + "--muted: " + muted + I +
         "--accent: " + c.accent + I + "--accent-soft: " + rgba(c.accent, 0.16) + I + "--var-text: " + mixHex(c.accent, c.text, 0.3) + I +
-        "--bubble: " + c.icon_bg + I + "--bubble-line: " + c.icon_fg + I + "--glyph-off: " + c.icon_fg + I + "--icon-blue: " + c.icon_fg + I +
+        // (1.5.35) the icon follows Transparency too (user); its rim and symbol stay solid, so it never disappears
+        "--bubble: " + rgba(c.icon_bg, c.alpha) + I + "--bubble-line: " + c.icon_fg + I + "--glyph-off: " + c.icon_fg + I + "--icon-blue: " + c.icon_fg + I +
         "--on-accent: " + onAccent + I + "--unread: " + mixHex(c.bg, "#f5b14c", 0.14) + I + "}\n" +
       [" #cw-card", " #cw-peek", " #cw-com-pop", " #cw-notes-win", " #cw-radar-win"].map(function (s) { return P + s; }).join(", ") +
-        " { --bg: " + rgba(c.bg, c.alpha) + I + "--surface: " + rgba(c.box, 0.5) + I + "--surface-2: " + rgba(mixHex(c.box, c.text, 0.1), 0.8) + I +
+        // (1.5.35) the boxes inside (bars, messages, buttons) follow their own slider, "Boxes transparency" (was a fixed 50%)
+        " { --bg: " + rgba(c.bg, c.alpha) + I + "--surface: " + rgba(c.box, c.box_alpha) + I +
+        "--surface-2: " + rgba(mixHex(c.box, c.text, 0.1), Math.min(1, c.box_alpha * 1.6)) + I +
         "--text: " + c.text + I + "--muted: " + muted + I + "--accent: " + c.accent + I + "--unread: " + rgba(mixHex(c.bg, "#f5b14c", 0.3), 0.5) + I + "}\n" +
       P + " #cw-card.radar-tab { --bg: " + c.bg + I + "--surface: " + c.box + I + "}\n" +
-      P + " #cw-peek { background-color: " + rgba(c.bg, Math.max(0.85, c.alpha)) + I + "}\n" +
+      // (1.5.35) the peek follows Transparency like the card (it never went below 85%)
+      P + " #cw-peek { background-color: " + rgba(c.bg, c.alpha) + I + "}\n" +
       P + " #cw-com-pop { background-color: " + mixHex(c.bg, c.box, 0.5) + I + "}\n" +
       // the radar's buttons, readout, cards and ring menu (radar.css --rd-* variables)
       P + " #rd-radar { --rd-bg: " + rgba(mixHex(c.bg, c.box, 0.5), 0.88) + I + "--rd-panel: " + rgba(c.bg, 0.94) + I +

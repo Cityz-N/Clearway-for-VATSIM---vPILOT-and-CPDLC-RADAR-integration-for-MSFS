@@ -7,7 +7,8 @@
 - MSFS panel, peek: it stays open as long as the cursor is over it (in the sim it could close under the cursor), and 5 seconds instead of 3 after the cursor leaves. With the card open, it no longer covers the card: it shows next to the icon, or right, left, below or above the card, wherever it fits
 - Radar: the distance to the arrival airport, at the end of an aircraft's line, is on a dark box so it reads over the map
 - Radar: a click inside an approach circle (the dashed 30 nm ring of an approach controller with no sector shape) opens that airport's card; it did nothing
-- Themes: Transparency goes all the way down to 1% (it stopped at 30%)
+- Themes: Transparency goes all the way down to 1% (it stopped at 30%), and now also applies to the icon (its rim and symbol stay solid) and the peek (which never went below 85%)
+- Themes: a second slider, **Boxes transparency**, for the boxes inside the card and the peek (the bars, messages, buttons and text box), 1% to 100%; they were a fixed 50%
 
 ## 1.5.3
 

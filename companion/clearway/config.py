@@ -94,7 +94,7 @@ def _merge_theme_colors(current: dict, update: dict) -> dict:
         for k, v in vals.items():
             if k in COLOR_KEYS and _hex(v):
                 cur[k] = _hex(v)
-            elif k == "alpha":
+            elif k in ("alpha", "box_alpha"):   # (1.5.35) box_alpha: the boxes inside the card, their own slider
                 try:
                     cur[k] = round(max(0.01, min(1.0, float(v))), 2)   # (1.5.35) down to 1% (it stopped at 30%)
                 except (TypeError, ValueError):
