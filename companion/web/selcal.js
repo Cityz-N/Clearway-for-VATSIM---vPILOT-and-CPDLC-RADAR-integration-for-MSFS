@@ -30,11 +30,24 @@
       tile.classList.add("logo");
       tile.appendChild(img);
     };
+    img.onerror = () => { img.onerror = null; img.src = CW.logoUrl(airline.iata); };   // (1.6.1) no wide logo (UPS): the square one
     img.src = `https://pics.avs.io/120/60/${airline.iata}.png`;
   }
   const codeHtml = (code) => esc(code).replace("-", '<span class="dash">-</span>');
   const isExtended = (code) => /[T-Z1-9]/.test(String(code || "").replace("-", ""));
-  function usedHtml(list) {
+  // (1.6.1) the code you are connected to VATSIM with (sc.live): "Current" instead of "Free on VATSIM"
+  const scKey = (c) => {
+    const s = normalize(c);
+    return s.length === 4 ? [s.slice(0, 2), s.slice(2)].map((p) => [...p].sort().join("")).sort().join("-") : "";
+  };
+  let live = null;
+  const isLive = (code) => !!(live && code && scKey(live.code) === scKey(code));
+  function usedHtml(list, code, short) {
+    if (isLive(code)) {
+      return list && list.length
+        ? `<span class="sc-used taken">Current, also used by ${esc(list[0].callsign)}${list.length > 1 ? ` +${list.length - 1}` : ""}</span>`
+        : `<span class="sc-used live">${short ? "Current" : "Current, connected to VATSIM"}</span>`;
+    }
     if (list === null || list === undefined) return '<span class="sc-used">Not checked on VATSIM</span>';
     if (!list.length) return '<span class="sc-used free">Free on VATSIM</span>';
     const who = list.slice(0, 3).map((u) => esc(u.callsign) + (u.where === "prefiled" ? " (prefiled)" : "")).join(", ");
@@ -54,34 +67,33 @@
     $("scSbWho").textContent = sc.simbrief_user ? "******" : "";      // kept private on screen
     if (document.activeElement !== $("scSbUserIn") && !$("scSbUserIn").value) $("scSbUserIn").value = sc.simbrief_user || "";
     const ofp = sc.simbrief;
-    // no SELCAL in the flight plan: show the one vPilot connected to VATSIM with, if any
-    const vpNow = s.vpilot || {};
-    const vpTones = vpNow.connected && !vpNow.observer && vpNow.last ? String(vpNow.last.selcal || "").toUpperCase().replace(/[^A-Z0-9]/g, "") : "";
-    const vpSel = vpTones.length === 4 ? vpTones.slice(0, 2) + "-" + vpTones.slice(2) : "";
     // your VATSIM flight plan (by your CID): its SELCAL when SimBrief has none, or the whole plan without SimBrief
     const vfp = sc.vatsim_fp, vfpSel = vfp && vfp.selcal ? vfp.selcal : "";
+    // connected with another code than the plan's (or there is no plan): a "Current" line of its own, on top
+    live = sc.live || null;
+    const planSel = ofp ? ofp.selcal || vfpSel : vfpSel;
+    const codeLine = (code, used) => `<div class="sc-ofp-code"><span class="sc-code small" data-copy="${esc(code)}">${codeHtml(code)}</span>${used}</div>`;
+    const liveRow = live && !isLive(planSel) ? codeLine(live.code, usedHtml(live.used_by, live.code)) : "";
+    const vfpLine = vfpSel ? codeLine(vfpSel, isLive(vfpSel) ? usedHtml(live.used_by, vfpSel) : "") : "";
     if (!ofp && vfp) {
       const vroute = [vfp.departure && vfp.arrival ? `${vfp.departure}→${vfp.arrival}` : "", vfp.type].filter(Boolean).join(" · ");
-      $("scOfp").innerHTML = `<div class="sc-ofp"><div class="sc-ofp-top"><b class="mono">${esc(vfp.callsign || "–")}</b><span class="muted small-text">VATSIM · ${esc(vroute)}</span></div>` +
+      $("scOfp").innerHTML = `<div class="sc-ofp">${liveRow}<div class="sc-ofp-top"><b class="mono">${esc(vfp.callsign || "–")}</b><span class="muted small-text">VATSIM · ${esc(vroute)}</span></div>` +
         (vfpSel
-          ? `<div class="sc-ofp-code"><span class="sc-code small" data-copy="${esc(vfpSel)}">${codeHtml(vfpSel)}</span></div>
+          ? `${vfpLine}
              <p class="muted small-text">In your VATSIM flight plan.</p>`
           : '<p class="muted small-text">No SELCAL in your VATSIM flight plan.</p>') + "</div>";
     } else if (ofp) {
       const route = [ofp.departure && ofp.arrival ? `${ofp.departure}→${ofp.arrival}` : "", ofp.aircraft, ofp.reg].filter(Boolean).join(" · ");
-      $("scOfp").innerHTML = `<div class="sc-ofp"><div class="sc-ofp-top"><b class="mono">${esc(ofp.callsign || "–")}</b><span class="muted small-text">${esc(route)}</span></div>` +
+      $("scOfp").innerHTML = `<div class="sc-ofp">${liveRow}<div class="sc-ofp-top"><b class="mono">${esc(ofp.callsign || "–")}</b><span class="muted small-text">${esc(route)}</span></div>` +
         (ofp.selcal
-          ? `<div class="sc-ofp-code"><span class="sc-code small" data-copy="${esc(ofp.selcal)}">${codeHtml(ofp.selcal)}</span>${usedHtml(ofp.used_by)}</div>
-             <div class="row">${isExtended(ofp.selcal) ? "" : '<button class="ghost" data-ofp="use">Use in vPilot</button>'}<button class="ghost" data-ofp="save">Save</button></div>`
+          ? `<div class="sc-ofp-code"><span class="sc-code small" data-copy="${esc(ofp.selcal)}">${codeHtml(ofp.selcal)}</span>${usedHtml(ofp.used_by, ofp.selcal)}</div>
+             <div class="row">${isExtended(ofp.selcal) || isLive(ofp.selcal) ? "" : '<button class="ghost" data-ofp="use">Use in vPilot</button>'}<button class="ghost" data-ofp="save">Save</button></div>`
           : vfpSel
-          ? `<div class="sc-ofp-code"><span class="sc-code small" data-copy="${esc(vfpSel)}">${codeHtml(vfpSel)}</span></div>
+          ? `${vfpLine}
              <p class="muted small-text">Not in SimBrief: the SELCAL in your VATSIM flight plan.</p>`
-          : vpSel
-          ? `<div class="sc-ofp-code"><span class="sc-code small" data-copy="${esc(vpSel)}">${codeHtml(vpSel)}</span></div>
-             <p class="muted small-text">Not in the flight plan: the SELCAL you connected to VATSIM with.</p>`
-          : '<p class="muted small-text">No SELCAL in this flight plan. Generate one below and add it in SimBrief.</p>') + "</div>";
+          : `<p class="muted small-text">No SELCAL in this flight plan.${live ? "" : " Generate one below and add it in SimBrief."}</p>`) + "</div>";
     } else {
-      $("scOfp").innerHTML = sc.simbrief_error ? `<p class="sc-err small-text">${esc(sc.simbrief_error)}</p>` : "";
+      $("scOfp").innerHTML = (liveRow && `<div class="sc-ofp">${liveRow}</div>`) + (sc.simbrief_error ? `<p class="sc-err small-text">${esc(sc.simbrief_error)}</p>` : "");
     }
     // generator
     const cur = sc.current, vp = s.vpilot || {};
@@ -92,12 +104,12 @@
     $("scExt").innerHTML = cur ? codeHtml(cur.ext) : "––-––";
     $("scStd").dataset.copy = cur ? cur.std : "";
     $("scExt").dataset.copy = cur ? cur.ext : "";
-    $("scStdUsed").innerHTML = cur ? usedHtml(cur.std_used) : "";
-    $("scExtUsed").innerHTML = cur ? usedHtml(cur.ext_used) : "";
+    $("scStdUsed").innerHTML = cur ? usedHtml(cur.std_used, cur.std, true) : "";
+    $("scExtUsed").innerHTML = cur ? usedHtml(cur.ext_used, cur.ext, true) : "";
     $("scSave").disabled = $("scUse").disabled = !cur;
     const chk = sc.checked;
-    $("scCheckRes").innerHTML = chk ? `<div class="sc-check-res"><span class="sc-code small" data-copy="${esc(chk.code)}">${codeHtml(chk.code)}</span>${usedHtml(chk.used_by)}</div>
-      <div class="row">${isExtended(chk.code) ? "" : '<button class="ghost" data-chk="use">Use in vPilot</button>'}<button class="ghost" data-chk="save">Save</button></div>` : "";
+    $("scCheckRes").innerHTML = chk ? `<div class="sc-check-res"><span class="sc-code small" data-copy="${esc(chk.code)}">${codeHtml(chk.code)}</span>${usedHtml(chk.used_by, chk.code)}</div>
+      <div class="row">${isExtended(chk.code) || isLive(chk.code) ? "" : '<button class="ghost" data-chk="use">Use in vPilot</button>'}<button class="ghost" data-chk="save">Save</button></div>` : "";
     renderSaved(sc);
   }
 

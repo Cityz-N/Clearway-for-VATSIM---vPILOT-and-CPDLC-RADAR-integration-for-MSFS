@@ -70,7 +70,8 @@ The **vPilot** tab (MSFS panel, phone and PC page) then works like vPilot's own 
 - **Frequency** chat with everything on frequency (messages that mention you are highlighted and alert you), controller info (ATIS), METARs, broadcasts and SELCAL alerts
 - one tab per **private chat**; close a tab with × or `.close`
 - **Nearby ATC** with frequencies and distance; the arrow next to a controller shows their information
-- **Connect** (with SimBrief callsign and SELCAL checks) or connect as an observer, **Disconnect**, **Standby / Mode C** and **Ident**, and the **FP status** of your flight plan on VATSIM
+- **Connect** (with SimBrief callsign and SELCAL checks) or connect as an observer, **Disconnect**, **Standby / Mode C** and **Ident**, and **FP**: whether your flight plan is filed on VATSIM
+- your **callsign** with your airline's logo; click it for your aircraft type, then the SELCAL you connected with (MSFS panel)
 - dot commands: `.chat` `.msg` `.close` `.atis` `.wx` `.metar` `.wallop` `.clear` `.copy`, plus `.modec` `.standby` `.ident` `.connect` `.disconnect` and `.help`
 
 vPilot doesn't let plugins set the squawk code or tune radios, so `.x`/`.squawk`, `.com1`, `.com2`, `.com`, `.ctaf`, `.towerview`, `.aircraft`, `.debug`, `.reloadrules` and `.ignore` still need vPilot's own window. Clearway tells you when you type one.
@@ -88,6 +89,7 @@ vPilot doesn't let plugins set the squawk code or tune radios, so `.x`/`.squawk`
 Click the Clearway icon in the toolbar. A small round icon appears:
 
 - **click** it to open or collapse the card (tabs: vPilot, CPDLC, SELCAL, Radar)
+- while you're connected, it shows your airline's symbol (Settings › Options › Airline symbol on the icon)
 - **drag** it anywhere on screen (the position is remembered)
 - **right click** it to peek at the latest unread message (vPilot first) and answer it; with nothing unread, it marks the latest message unread again
 - it turns **solid** when a message arrives (cyan for vPilot, amber for CPDLC, lavender for SELCAL) until you read it; the speaker button in the card mutes this

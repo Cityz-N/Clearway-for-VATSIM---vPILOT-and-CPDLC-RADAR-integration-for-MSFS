@@ -503,6 +503,7 @@ input.dim { opacity: .4; }
 .sc-used { font-size: 12.5px; color: var(--muted); }
 .sc-used.free { color: var(--mint); }
 .sc-used.taken { color: var(--rose); font-weight: 600; }
+.sc-used.live { color: var(--accent); font-weight: 600; }
 .sc-actions { gap: 8px; flex-wrap: wrap; }
 .sc-actions button { flex: 1; }
 .h2 { font-size: 18px; }

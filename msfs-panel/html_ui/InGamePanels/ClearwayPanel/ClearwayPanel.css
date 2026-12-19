@@ -612,6 +612,9 @@ textarea.cw-input { resize: none; overflow-y: hidden; line-height: 1.35em; min-h
 .cw-sc-used { font-size: 0.75em; color: var(--muted); min-height: 1.1em; }
 .cw-sc-used.free { color: var(--mint); }
 .cw-sc-used.taken { color: var(--rose); font-weight: bold; }
+/* (1.6.1) the code you are connected to VATSIM with */
+.cw-sc-used.live { color: var(--lav); font-weight: bold; }
+.cw-sc-ofp-code.live { margin: 0 0 0.55em; }
 .cw-sc-actions { margin-bottom: 0.3em; }
 .cw-sc-actions .cw-btn.primary { margin: 0 0.4em 0.3em 0; }
 .cw-sc-saved { max-height: 13em; padding-top: 0; }
@@ -896,6 +899,18 @@ canvas.cw-tring { pointer-events: none; }
 /* new vPilot text that isn't for you (frequency text for others, broadcasts): the small grey dot, bottom left. The icon
    is faint by colours (q-faint) instead of opacity then, so the dot stays visible */
 #cw-bubble .cw-odot { z-index: 1; opacity: 0.85; background-color: #c8c8c8; }
+
+/* (1.6.1) the airline's symbol instead of the bubble while connected: same colours, a little bigger (it fills its box) */
+#cw-glyph.air { width: 2.05em; height: 2.05em; }
+/* vPilot bar: callsign (click: aircraft type, SELCAL) and the airline's logo */
+.cw-vp-who { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
+#cw-vp-cs.click { cursor: pointer; padding: 0.12em 0.35em; margin-left: -0.35em; border-radius: 0.4em; }
+#cw-vp-cs.click:hover { background-color: var(--surface-2); }
+.cw-al-chip { width: 1.45em; height: 1.45em; margin-left: 0.3em; border-radius: 0.32em; overflow: hidden; flex-shrink: 0; }
+.cw-al-chip { background-color: #ffffff; }
+.cw-al-chip img { display: block; width: 100%; height: 100%; }
+.cw-al-chip.wide { display: flex; align-items: center; justify-content: center; width: 2.9em; }
+.cw-al-chip.wide img { width: 2.6em; height: auto; }
 
 /* ---------------- 1.3.0 ---------------- */
 /* One card height for every tab but the Radar, set by the panel (sizeCard: from an empty CPDLC tab up to the vPilot

@@ -664,7 +664,8 @@ class Radar:
         return {}
 
     # (1.5.0) range rings around airports: up to 5, 1-1500 nm, any airport VATSpy knows (ICAO or IATA). Kept in
-    # Clearway's settings so the panel, the detached radar window and the phone all show the same rings
+    # Clearway's settings so the panel, the detached radar window and the phone all show the same rings, until Clearway
+    # closes (1.6.1: session.end_notes)
     MAX_RINGS, MAX_RING_NM = 5, 1500
 
     def _rings(self) -> list:

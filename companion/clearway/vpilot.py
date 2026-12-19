@@ -191,6 +191,10 @@ class VpilotMixin:
             remember = {"vpilot_callsign": self.vpilot_callsign, "vpilot_observer": self.vpilot_observer}
             if not self.vpilot_observer:          # an observer connection has no aircraft type / SELCAL
                 remember.update({"vpilot_type": str(evt.get("type_code", "")), "vpilot_selcal": str(evt.get("selcal", ""))})
+            # the code in use now, apart from the last one typed ("Use in vPilot" changes that one while connected).
+            # Kept in the settings, so it's still known if Clearway restarts during the flight
+            code = "" if self.vpilot_observer else str(evt.get("selcal", "") or "")
+            remember["vpilot_selcal_now"] = f"{self.vpilot_callsign} {code}" if code else ""
             self.cfg.update(remember)
             self._system(f"Connected to VATSIM as {self.vpilot_callsign}"
                          f"{' (observer)' if self.vpilot_observer else ''}.", vp=True)
@@ -203,6 +207,7 @@ class VpilotMixin:
                 self.vp_info = {}
                 self.vp_modec = None
                 self._bump()
+            self.cfg.update({"vpilot_selcal_now": ""})
             self._system("Disconnected from VATSIM.", vp=True)
         elif kind == "pm":
             # urgent 1: "contact me" (the panel opens its peek by itself, ahead of everything); urgent 2: SELCAL

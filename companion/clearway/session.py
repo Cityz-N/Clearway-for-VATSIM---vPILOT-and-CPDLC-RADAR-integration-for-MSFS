@@ -682,6 +682,7 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
     # (1.6.0) The notepad is for one flight: erased every time Clearway closes. Two exceptions, where it's still the
     # same flight: after a crash the text is simply still there, and when Clearway quit because vPilot closed (it may
     # have crashed or been restarted), the text comes back if Clearway starts again within 15 minutes.
+    # The radar's range rings follow the same rule.
     NOTES_KEEP = 15 * 60
 
     def _notes_mark(self):
@@ -693,7 +694,8 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
             if self._notes_ended:
                 return
             self._notes_ended = True
-            keep = self.auto_quit and bool(self.notes.strip())
+            rings = bool(self.cfg.get("radar_rings"))
+            keep = self.auto_quit and (rings or bool(self.notes.strip()))
             self.notes = ""
         try:
             if keep:
@@ -701,8 +703,10 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
             else:
                 self._notes_path().unlink(missing_ok=True)
                 self._notes_mark().unlink(missing_ok=True)
+                if rings:
+                    self.cfg.update({"radar_rings": []})
         except OSError as exc:
-            log.warning("Couldn't erase the notes: %s", exc)
+            log.warning("Couldn't erase the notes and rings: %s", exc)
 
     def _load_notes(self) -> str:
         try:
@@ -714,6 +718,7 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
                     age = self.NOTES_KEEP + 1
                 if not 0 <= age <= self.NOTES_KEEP:
                     self._notes_path().unlink(missing_ok=True)
+                    self.cfg.update({"radar_rings": []})
                 mark.unlink(missing_ok=True)
             return self._notes_path().read_text(encoding="utf-8")
         except OSError:

@@ -377,6 +377,7 @@
     $("setQuitVp").checked = st.quit_with_vpilot !== false;
     $("setKeys").checked = st.panel_capture_keys;
     $("setAnim").checked = st.panel_animations !== false;
+    $("setAirline").checked = st.panel_airline !== false;
     $("setRegular").checked = !!st.panel_regular;
     $("setUpdate").checked = st.update_check !== false;
     const onPc = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname), sim = s.sim_start || {};
@@ -557,7 +558,7 @@
   };
   const toggles = { setAdsc: "adsc_enabled", setBrowser: "open_browser_on_start",
     setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setKeys: "panel_capture_keys",
-    setAnim: "panel_animations", setRegular: "panel_regular", setUpdate: "update_check" };
+    setAnim: "panel_animations", setAirline: "panel_airline", setRegular: "panel_regular", setUpdate: "update_check" };
   Object.entries(toggles).forEach(([id, k]) => $(id).addEventListener("change", (e) => act("settings", { [k]: e.target.checked })));
   document.querySelectorAll("#setTheme button").forEach((b) => b.addEventListener("click", () => {
     applyTheme(b.dataset.theme); act("settings", { theme: b.dataset.theme });
@@ -583,7 +584,7 @@
   // ---------- loop ----------
   // small API for vp.js (vPilot tab and notepad)
   const hooks = [];
-  window.CW = { api, act, toast, esc, utc, onRender: (fn) => hooks.push(fn), get state() { return state; }, VP, KIND_LABEL };
+  window.CW = { logoUrl: (iata) => `/api/airline/logo?iata=${iata}${key ? `&k=${encodeURIComponent(key)}` : ""}`, api, act, toast, esc, utc, onRender: (fn) => hooks.push(fn), get state() { return state; }, VP, KIND_LABEL };
   let startTab = "vpilot";
   try { startTab = localStorage.getItem("clearway.tab") || "vpilot"; } catch (e) {}
   if (location.hash.startsWith("#m")) startTab = "cpdlc";

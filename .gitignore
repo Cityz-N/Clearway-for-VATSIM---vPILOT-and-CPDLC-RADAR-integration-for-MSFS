@@ -1,0 +1,30 @@
+# Python
+__pycache__/
+*.pyc
+*.spec
+companion/build/
+companion/dist/
+
+# Local test data (tools/dev_run.py)
+.dev-data/
+
+# MSFS panel build output (msfs-panel/compiled/ IS committed)
+msfs-panel/build/
+dist/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store
+
+# vPilot plugin build output (vpilot-plugin/compiled/ IS committed)
+vpilot-plugin/bin/
+vpilot-plugin/obj/
+
+# PyInstaller work folder (tools/build_exe.py)
+build/
+
+# test tool build output
+tools/fake-vpilot/bin/
+tools/fake-vpilot/obj/

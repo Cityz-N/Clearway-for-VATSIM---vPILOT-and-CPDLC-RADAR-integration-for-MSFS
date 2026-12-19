@@ -15,7 +15,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
-from . import simstart, updates
+from . import airlines, simstart, updates
 from .keyhook import KeyCapture
 from .radar import Radar
 from .session import Session
@@ -188,6 +188,16 @@ class Handler(BaseHTTPRequestHandler):
         if url.path == "/api/selcal/airlines":     # airline names and logos for the SELCAL tab
             from .selcal import AIRLINES
             return self._json({"ok": True, "airlines": AIRLINES})
+        if url.path in ("/api/airline/logo", "/api/airline/shape"):   # (1.6.1) ?iata=AF - see airlines.py
+            if not self._authorized(query):
+                return self._json({"error": "pair"}, 401)
+            iata = (query.get("iata") or [""])[0]
+            if url.path.endswith("shape"):
+                return self._json(airlines.logo_shape(iata))
+            png = airlines.logo_chip(iata)
+            if not png:
+                return self._json({"error": "no logo"}, 404)
+            return self._raw(200, png, "image/png", "max-age=86400")
         if url.path.startswith("/api/radar/"):      # Radar tab (panel) - see radar.py
             if not self._authorized(query):
                 return self._json({"error": "pair"}, 401)

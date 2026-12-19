@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.1
+
+- MSFS panel: while you're connected to VATSIM, the icon shows **your airline's symbol** instead of the Clearway bubble, in the icon's own colours (Settings > Options > Airline symbol on the icon, on by default). Airlines without a usable logo have a simple symbol drawn for Clearway. Unknown airline, or a registration as callsign: the bubble stays
+- MSFS panel, vPilot: your **airline's logo** next to your callsign. Click the callsign to switch between callsign, aircraft type and the SELCAL you connected with. "FP status" is now just "FP"
+- Airlines: 690 are recognised by their callsign (it was 101), also in the SELCAL tab; subsidiaries use their parent's logo (DHL Air UK: DHL). A logo is downloaded once, the first time you fly for that airline, and kept on your PC; only the airline's two-character code is sent
+- SELCAL tab: while connected, the code you connected to VATSIM with shows as **Current** (your own code showed as "Free on VATSIM"), with its own line when it isn't the one in your flight plan
+- Radar: the **range rings are cleared every time Clearway closes**, with the same two exceptions as the notepad
+
 ## 1.6.0
 
 - MSFS panel: the icon **moves when a message arrives**, differently for each kind: a soft bounce for a private message, a double pulse when your callsign is mentioned, amber rings for CPDLC, flashes for SELCAL, cyan rings for 5 seconds for "contact me", and a green sweep when you answer WILCO, ROGER or AFFIRM. The peek slides in. It can be switched off (Settings > Options > Animations)

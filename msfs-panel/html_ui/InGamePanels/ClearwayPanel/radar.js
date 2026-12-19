@@ -225,10 +225,11 @@
   }
 
   // ------------------------------------------------------------ range rings (1.5.0)
-  // Up to 5 rings around any airport, 1-1500 nm, kept by Clearway (shared by the panel, its window and the phone).
+  // Up to 5 rings around any airport, 1-1500 nm, kept by Clearway until it closes (shared by the panel, its window and the phone).
   // Drawn as true great circles: on the flat map a big ring is taller towards the pole, which is the correct shape
   var rings = [], ringMenuOpen = false, cardRingOpen = false, ringMsg = "";
-  function pollRings() { getJSON("/rings", function (d) { if (d && d.rings) { var k = JSON.stringify(d.rings); if (k !== JSON.stringify(rings)) { rings = d.rings; dirty = true; ringUi(); } } }); }
+  var ringFails = 0;             // (1.6.1) Clearway closed (3 polls without an answer): its rings are gone, here too
+  function pollRings() { getJSON("/rings", function (d) { ringFails = d ? 0 : ringFails + 1; if (ringFails >= 3) d = { rings: [] }; if (d && d.rings) { var k = JSON.stringify(d.rings); if (k !== JSON.stringify(rings)) { rings = d.rings; dirty = true; ringUi(); } } }); }
   function setRings(list, done) {
     // "-" = no rings (an empty "set=" never reached Clearway: removing the last ring did nothing)
     var spec = list.map(function (r) { return r.icao + ":" + r.nm; }).join(",") || "-";

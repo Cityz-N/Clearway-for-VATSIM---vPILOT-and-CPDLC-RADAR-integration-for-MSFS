@@ -18,6 +18,7 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+from .airline_list import AIRLINES
 from .vatsim import FEED_URL
 
 log = logging.getLogger("clearway.selcal")
@@ -31,44 +32,6 @@ FEED_MAX_AGE = 60          # seconds before the VATSIM data is fetched again
 FP_CHECK_EVERY = 60        # flight plan status check while vPilot is connected
 SIMBRIEF_URL = "https://www.simbrief.com/api/xml.fetcher.php"
 UA = "Clearway-CPDLC/1.0"
-
-# ICAO designator => (IATA code for the logo, airline name)
-AIRLINES = {
-    "AAL": ("AA", "American Airlines"), "AAR": ("OZ", "Asiana Airlines"), "ACA": ("AC", "Air Canada"),
-    "AEA": ("UX", "Air Europa"), "AEE": ("A3", "Aegean Airlines"), "AFL": ("SU", "Aeroflot"),
-    "AFR": ("AF", "Air France"), "AIC": ("AI", "Air India"), "AMX": ("AM", "Aeromexico"),
-    "ANA": ("NH", "All Nippon Airways"), "ANZ": ("NZ", "Air New Zealand"), "ARG": ("AR", "Aerolineas Argentinas"),
-    "ASA": ("AS", "Alaska Airlines"), "AUA": ("OS", "Austrian Airlines"), "AVA": ("AV", "Avianca"),
-    "AZU": ("AD", "Azul"), "BAW": ("BA", "British Airways"), "BEL": ("SN", "Brussels Airlines"),
-    "BTI": ("BT", "airBaltic"), "CAL": ("CI", "China Airlines"), "CCA": ("CA", "Air China"),
-    "CES": ("MU", "China Eastern"), "CFG": ("DE", "Condor"), "CLX": ("CV", "Cargolux"),
-    "CMP": ("CM", "Copa Airlines"), "CPA": ("CX", "Cathay Pacific"), "CRK": ("HX", "Hong Kong Airlines"),
-    "CRL": ("SS", "Corsair"), "CSN": ("CZ", "China Southern"), "DAH": ("AH", "Air Algerie"),
-    "DAL": ("DL", "Delta Air Lines"), "DLH": ("LH", "Lufthansa"), "EIN": ("EI", "Aer Lingus"),
-    "ELY": ("LY", "El Al"), "ENY": ("MQ", "Envoy Air"), "ETD": ("EY", "Etihad Airways"),
-    "ETH": ("ET", "Ethiopian Airlines"), "EVA": ("BR", "EVA Air"), "EWG": ("EW", "Eurowings"),
-    "EZY": ("U2", "easyJet"), "FBU": ("BF", "French Bee"), "FDX": ("FX", "FedEx Express"),
-    "FFT": ("F9", "Frontier Airlines"), "FIN": ("AY", "Finnair"), "FJI": ("FJ", "Fiji Airways"),
-    "GFA": ("GF", "Gulf Air"), "GIA": ("GA", "Garuda Indonesia"), "GLO": ("G3", "GOL"),
-    "GTI": ("5Y", "Atlas Air"), "HAL": ("HA", "Hawaiian Airlines"), "HVN": ("VN", "Vietnam Airlines"),
-    "IBE": ("IB", "Iberia"), "ICE": ("FI", "Icelandair"), "IGO": ("6E", "IndiGo"),
-    "ITY": ("AZ", "ITA Airways"), "JAL": ("JL", "Japan Airlines"), "JBU": ("B6", "JetBlue"),
-    "KAC": ("KU", "Kuwait Airways"), "KAL": ("KE", "Korean Air"), "KLM": ("KL", "KLM"),
-    "KQA": ("KQ", "Kenya Airways"), "LAN": ("LA", "LATAM Airlines"), "LGL": ("LG", "Luxair"),
-    "LOT": ("LO", "LOT Polish Airlines"), "MAS": ("MH", "Malaysia Airlines"), "MEA": ("ME", "Middle East Airlines"),
-    "MSR": ("MS", "EgyptAir"), "NAX": ("DY", "Norwegian"), "NKS": ("NK", "Spirit Airlines"),
-    "OMA": ("WY", "Oman Air"), "PAL": ("PR", "Philippine Airlines"), "PIA": ("PK", "Pakistan International"),
-    "QFA": ("QF", "Qantas"), "QTR": ("QR", "Qatar Airways"), "RAM": ("AT", "Royal Air Maroc"),
-    "RJA": ("RJ", "Royal Jordanian"), "ROT": ("RO", "TAROM"), "RYR": ("FR", "Ryanair"),
-    "SAA": ("SA", "South African Airways"), "SAS": ("SK", "SAS"), "SIA": ("SQ", "Singapore Airlines"),
-    "SKW": ("OO", "SkyWest"), "SVA": ("SV", "Saudia"), "SWA": ("WN", "Southwest Airlines"),
-    "SWR": ("LX", "Swiss"), "TAM": ("JJ", "LATAM Brasil"), "TAP": ("TP", "TAP Air Portugal"),
-    "TAR": ("TU", "Tunisair"), "THA": ("TG", "Thai Airways"), "THY": ("TK", "Turkish Airlines"),
-    "TRA": ("HV", "Transavia"), "TSC": ("TS", "Air Transat"), "TVF": ("TO", "Transavia France"),
-    "UAE": ("EK", "Emirates"), "UAL": ("UA", "United Airlines"), "UPS": ("5X", "UPS Airlines"),
-    "VIR": ("VS", "Virgin Atlantic"), "VLG": ("VY", "Vueling"), "VOZ": ("VA", "Virgin Australia"),
-    "WJA": ("WS", "WestJet"), "WZZ": ("W6", "Wizz Air"),
-}
 
 
 # ------------------------------------------------------------ codes
@@ -391,6 +354,16 @@ class SelcalMixin:
                     self.fp_status = status
                     self._bump()
 
+    def selcal_live(self) -> dict | None:
+        """(1.6.1) The SELCAL you are connected to VATSIM with now, as vPilot reported it when it connected."""
+        if not (self.vpilot_connected and self.vpilot_active()) or self.vpilot_observer:
+            return None
+        cs, _, text = str(self.cfg.get("vpilot_selcal_now") or "").partition(" ")
+        code = parse_code(text)
+        if not code or cs != self.vpilot_callsign:          # no SELCAL, or left over from another connection
+            return None
+        return {"code": code, "callsign": cs, "used_by": self._used_by(code, normalize_callsign(cs))}
+
     # ------------------------------------------------------------ snapshot
     def selcal_snapshot(self) -> dict:
         cur = dict(self.selcal_current) if self.selcal_current else None
@@ -414,6 +387,7 @@ class SelcalMixin:
         feed = self._feed
         return {
             "current": cur,
+            "live": self.selcal_live(),
             "checked": chk,
             "simbrief": sb,
             "simbrief_error": self.simbrief_error,

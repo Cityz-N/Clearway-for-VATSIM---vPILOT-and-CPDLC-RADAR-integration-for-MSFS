@@ -664,7 +664,57 @@
     el("cw-vp-selcal-in").classList.toggle("dim", on);
   }
 
+  // (1.6.1) what a click on the callsign goes through: callsign, aircraft type, the SELCAL you connected with
+  var vpShow = 0, vpShowFor = "";
+  function vpIds(vp) {
+    if (!vp.active || !vp.connected) return [""];
+    var out = [vp.callsign || ""], sc = scLive();
+    if (vp.observer) return out;
+    if (vp.last && vp.last.type) out.push(vp.last.type);
+    if (sc) out.push(sc.code);
+    return out;
+  }
+
+  // (1.6.1) my airline while connected: its logo next to the callsign, and its symbol on the icon instead of the bubble
+  // (Settings > Options). Clearway gets the logo and turns it into a one-colour shape (airlines.py)
+  var glyphBubble = "", alShapes = {}, alNext = {}, alChipFor = "", alChipNext = 0;
+  function renderAirline() {
+    var vp = (state && reachable && state.vpilot) || {};
+    var al = vp.connected && !vp.observer ? airlineFor(String(vp.callsign || "").toUpperCase()) : null;
+    var iata = al ? al.iata : "", path = el("cw-glyph-p"), now = Date.now();
+    if (!glyphBubble) glyphBubble = attr(path, "d");
+    if (iata && alShapes[iata] === undefined && now >= (alNext[iata] || 0)) {
+      alNext[iata] = now + 60000;                        // asked again after a minute if it couldn't be fetched
+      request("GET", "/api/airline/shape?iata=" + iata, null, function (ok, d) {
+        if (!ok || !d || d.retry) return;
+        alShapes[iata] = d.path || "";
+        renderAirline();
+      });
+    }
+    var shape = iata && state.settings && state.settings.panel_airline !== false ? alShapes[iata] || "" : "";
+    if (attr(path, "d") !== (shape || glyphBubble)) {
+      path.setAttribute("d", shape || glyphBubble);
+      el("cw-glyph").setAttribute("class", "cw-glyph" + (shape ? " air" : ""));
+    }
+    var chip = el("cw-al-chip");
+    if (iata !== alChipFor) { alChipFor = iata; alChipNext = 0; chip.innerHTML = ""; chip.classList.add("hidden"); }
+    if (iata && !chip.firstChild && now >= alChipNext) {
+      alChipNext = now + 60000;
+      var img = new Image();
+      img.onload = function () {
+        if (alChipFor !== iata || chip.firstChild) return;
+        chip.classList.toggle("wide", img.width > img.height * 1.4);       // FedEx, DHL...
+        chip.appendChild(img);
+        chip.title = al.name;
+        chip.classList.remove("hidden");
+      };
+      img.src = API + "/api/airline/logo?iata=" + iata;
+    }
+  }
+
   function renderVpilot() {
+    loadAirlines();
+    renderAirline();
     var vp = (state && reachable && state.vpilot) || {};
     el("cw-vp-dot").className = "cw-dot " + (!reachable ? "error" : !vp.active ? "" : vp.connected ? "online" : "connecting");
     // Clearway not running: a Start button when the vPilot plugin can start it (green while it starts)
@@ -673,13 +723,17 @@
     var starting = !reachable && Date.now() - cwStarting < 30000;
     cwRun.className = "cw-mini wide cw-cw-run" + (reachable || (!pluginUp && !starting) ? " hidden" : starting ? " starting" : "");
     cwRun.textContent = starting ? "Starting..." : "Start";
-    el("cw-vp-cs").textContent = !reachable ? "Clearway not running" : !vp.active ? "vPilot not opened / plugin not found" :
-      vp.connected ? vp.callsign + (vp.observer ? " (observer)" : "") : "vPilot offline";
+    var ids = vpIds(vp), idEl = el("cw-vp-cs");
+    if (vpShowFor !== ids[0]) { vpShowFor = ids[0]; vpShow = 0; }          // another connection: the callsign again
+    idEl.textContent = !reachable ? "Clearway not running" : !vp.active ? "vPilot not opened / plugin not found" :
+      vp.connected ? ids[vpShow % ids.length] + (vp.observer ? " (observer)" : "") : "vPilot offline";
+    idEl.classList.toggle("click", ids.length > 1);
+    idEl.title = ids.length > 1 ? "Click: callsign / aircraft type / SELCAL" : "";
     // flight plan on VATSIM for this callsign: green tick filed, red cross not filed (or only a prefile).
     // Hidden until VATSIM's data has your callsign (fp_status null), and for observers.
     var fpWarn = el("cw-fp-warn"), fpShow = !!(vp.connected && !vp.observer && vp.fp_status), fpOk = vp.fp_status === "filed";
     fpWarn.className = "cw-fp-warn" + (fpShow ? "" : " hidden") + (fpOk ? " ok" : "");
-    fpWarn.innerHTML = "FP status" + (fpOk ? TICK_ICON : X_ICON);
+    fpWarn.innerHTML = "FP" + (fpOk ? TICK_ICON : X_ICON);
     fpWarn.title = fpOk ? "Flight plan filed on VATSIM for " + (vp.callsign || "this callsign")
       : vp.fp_status === "prefiled" ? "Only a prefile on VATSIM: the flight plan isn't active for this connection"
       : "No flight plan filed on VATSIM for " + (vp.callsign || "this callsign");
@@ -1373,11 +1427,40 @@
       tile.classList.add("logo");
       tile.appendChild(img);
     };
+    img.onerror = function () {            // (1.6.1) no wide logo (UPS): the square one
+      img.onerror = null;
+      img.src = API + "/api/airline/logo?iata=" + airline.iata;
+    };
     img.src = "https://pics.avs.io/120/60/" + airline.iata + ".png";
   }
-  function usedText(list, id) {
+  // (1.6.1) asked again until Clearway answers: it may start after the panel
+  var airlinesNext = 0, airlinesOk = false;
+  function loadAirlines() {
+    if (airlinesOk || !reachable || Date.now() < airlinesNext) return;
+    airlinesNext = Date.now() + 10000;
+    request("GET", "/api/selcal/airlines", null, function (ok, data) {
+      if (!ok || !data || !data.airlines) return;
+      airlines = data.airlines; airlinesOk = true;
+      el("cw-sc-tile").removeAttribute("data-cs");
+      if (state) render();
+    });
+  }
+  // (1.6.1) the code you are connected to VATSIM with (sc.live): "Current" instead of "Free on VATSIM"
+  function scKey(c) {               // AB-CD = CD-AB, like in Clearway
+    var s = String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (s.length !== 4) return "";
+    return [s.slice(0, 2).split("").sort().join(""), s.slice(2).split("").sort().join("")].sort().join("-");
+  }
+  function scLive() { return (state && reachable && state.selcal && state.selcal.live) || null; }
+  function isLive(code) { var l = scLive(); return !!(l && code && scKey(l.code) === scKey(code)); }
+  function liveText(list, short) {
+    if (list && list.length) return "Current, also used by " + list[0].callsign + (list.length > 1 ? " +" + (list.length - 1) : "");
+    return short ? "Current" : "Current, connected to VATSIM";
+  }
+  function usedText(list, id, code, short) {
     var u = el(id);
     if (!u) return;
+    if (isLive(code)) { u.className = "cw-sc-used " + (list && list.length ? "taken" : "live"); u.textContent = liveText(list, short); return; }
     if (list === null || list === undefined) { u.className = "cw-sc-used"; u.textContent = "Not checked on VATSIM"; return; }
     if (!list.length) { u.className = "cw-sc-used free"; u.textContent = "Free on VATSIM"; return; }
     u.className = "cw-sc-used taken";
@@ -1406,35 +1489,38 @@
     el("cw-sc-sbuser").classList.toggle("hidden", !scUserOpen);
     prefillInput("cw-sc-sbuser-in", sc.simbrief_user);
     var ofp = sc.simbrief, box = el("cw-sc-ofp");
-    // no SELCAL in the SimBrief plan: the one in your VATSIM flight plan (by your CID), else the one vPilot connected
-    // to VATSIM with, if any
-    var vpNow = state.vpilot || {}, vpSel = vpNow.connected && !vpNow.observer && vpNow.last ? fmtSelcal(vpNow.last.selcal || "") : "";
+    // no SELCAL in the SimBrief plan: the one in your VATSIM flight plan (by your CID), if any
     var vfp = sc.vatsim_fp, vfpSel = vfp && vfp.selcal ? fmtSelcal(vfp.selcal) : "";
+    // connected with another code than the plan's (or there is no plan): a "Current" line of its own, on top
+    var live = sc.live, planSel = ofp ? ofp.selcal || vfpSel : vfpSel, taken = live && live.used_by && live.used_by.length;
+    var liveRow = live && !isLive(planSel)
+      ? "<div class=\"cw-sc-ofp-code live\"><b>" + esc(live.code) + "</b><span class=\"cw-sc-used " + (taken ? "taken" : "live") + "\">" +
+        esc(liveText(live.used_by)) + "</span></div>" : "";
+    var vfpNote = isLive(vfpSel) ? "<span class=\"cw-sc-used live\">Current, in your VATSIM flight plan</span>" : "";
     if (!ofp && vfp) {
       // no SimBrief plan: your VATSIM flight plan instead
       var vroute = [vfp.departure && vfp.arrival ? vfp.departure + "-" + vfp.arrival : "", vfp.type].join(" ").trim();
-      box.innerHTML = "<div class=\"cw-sc-ofp-top\"><span class=\"cw-sc-ofp-tag\">VATSIM</span>" +
+      box.innerHTML = liveRow + "<div class=\"cw-sc-ofp-top\"><span class=\"cw-sc-ofp-tag\">VATSIM</span>" +
         "<span class=\"cw-sc-ofp-cs\">" + esc(vfp.callsign || "-") + "</span><span class=\"cw-sc-ofp-route\">" + esc(vroute) + "</span></div>" +
         (vfpSel
-          ? "<div class=\"cw-sc-ofp-code\"><b>" + esc(vfpSel) + "</b><span class=\"cw-sc-used\">In your VATSIM flight plan</span></div>"
+          ? "<div class=\"cw-sc-ofp-code\"><b>" + esc(vfpSel) + "</b>" + (vfpNote || "<span class=\"cw-sc-used\">In your VATSIM flight plan</span>") + "</div>"
           : "<div class=\"cw-sc-ofp-code\"><span class=\"cw-sc-used\">No SELCAL in your VATSIM flight plan.</span></div>");
       box.classList.remove("hidden");
     } else if (ofp) {
       var route = [ofp.departure && ofp.arrival ? ofp.departure + "-" + ofp.arrival : "", ofp.aircraft].join(" ").trim();
-      box.innerHTML = "<div class=\"cw-sc-ofp-top\"><span class=\"cw-sc-ofp-tag\">SIMBRIEF</span>" +
+      box.innerHTML = liveRow + "<div class=\"cw-sc-ofp-top\"><span class=\"cw-sc-ofp-tag\">SIMBRIEF</span>" +
         "<span class=\"cw-sc-ofp-cs\">" + esc(ofp.callsign || "-") + "</span><span class=\"cw-sc-ofp-route\">" + esc(route) + "</span></div>" +
         (ofp.selcal
           ? "<div class=\"cw-sc-ofp-code\"><b>" + esc(ofp.selcal) + "</b><span class=\"cw-sc-used\" id=\"cw-sc-ofp-used\"></span>" +
-            (isExtended(ofp.selcal) ? "" : "<span class=\"cw-mini\" data-sc-ofp=\"use\">Use in vPilot</span>") +
+            (isExtended(ofp.selcal) || isLive(ofp.selcal) ? "" : "<span class=\"cw-mini\" data-sc-ofp=\"use\">Use in vPilot</span>") +
             "<span class=\"cw-mini\" data-sc-ofp=\"save\">Save</span></div>"
           : vfpSel
-          ? "<div class=\"cw-sc-ofp-code\"><b>" + esc(vfpSel) + "</b><span class=\"cw-sc-used\">Not in SimBrief: the SELCAL in your VATSIM flight plan</span></div>"
-          : vpSel.replace("-", "").length === 4
-          ? "<div class=\"cw-sc-ofp-code\"><b>" + esc(vpSel) + "</b><span class=\"cw-sc-used\">Not in the flight plan: the SELCAL you connected to VATSIM with</span></div>"
-          : "<div class=\"cw-sc-ofp-code\"><span class=\"cw-sc-used\">No SELCAL in this flight plan. Generate one below and add it in SimBrief.</span></div>");
+          ? "<div class=\"cw-sc-ofp-code\"><b>" + esc(vfpSel) + "</b>" + (vfpNote || "<span class=\"cw-sc-used\">Not in SimBrief: the SELCAL in your VATSIM flight plan</span>") + "</div>"
+          : "<div class=\"cw-sc-ofp-code\"><span class=\"cw-sc-used\">No SELCAL in this flight plan." +
+            (live ? "" : " Generate one below and add it in SimBrief.") + "</span></div>");
       box.classList.remove("hidden");
-      if (ofp.selcal) usedText(ofp.used_by, "cw-sc-ofp-used");
-    } else box.classList.add("hidden");
+      if (ofp.selcal) usedText(ofp.used_by, "cw-sc-ofp-used", ofp.selcal);
+    } else { box.innerHTML = liveRow; box.classList.toggle("hidden", !liveRow); }
     // generator
     var cur = sc.current, vp = state.vpilot || {};
     prefillInput("cw-sc-callsign", (cur && cur.callsign) || (vp.connected && vp.callsign) || (ofp && ofp.callsign) || state.callsign);
@@ -1443,17 +1529,17 @@
     el("cw-sc-airline").textContent = al ? al.name : "";
     el("cw-sc-std").textContent = cur ? cur.std : "-- --";
     el("cw-sc-ext").textContent = cur ? cur.ext : "-- --";
-    usedText(cur ? cur.std_used : null, "cw-sc-std-used");
-    usedText(cur ? cur.ext_used : null, "cw-sc-ext-used");
+    usedText(cur ? cur.std_used : null, "cw-sc-std-used", cur && cur.std, true);
+    usedText(cur ? cur.ext_used : null, "cw-sc-ext-used", cur && cur.ext, true);
     if (!cur) { el("cw-sc-std-used").textContent = ""; el("cw-sc-ext-used").textContent = ""; }
     // code typed by hand
     var chk = sc.checked, res = el("cw-sc-check-res");
     if (chk) {
       res.innerHTML = "<b>" + esc(chk.code) + "</b><span class=\"cw-sc-used\" id=\"cw-sc-chk-used\"></span>" +
-        (isExtended(chk.code) ? "" : "<span class=\"cw-mini\" data-sc-chk=\"use\">Use in vPilot</span>") +
+        (isExtended(chk.code) || isLive(chk.code) ? "" : "<span class=\"cw-mini\" data-sc-chk=\"use\">Use in vPilot</span>") +
         "<span class=\"cw-mini\" data-sc-chk=\"save\">Save</span>";
       res.classList.remove("hidden");
-      usedText(chk.used_by, "cw-sc-chk-used");
+      usedText(chk.used_by, "cw-sc-chk-used", chk.code);
     } else res.classList.add("hidden");
     el("cw-sc-save").classList.toggle("disabled", !cur);
     el("cw-sc-use").classList.toggle("disabled", !cur);
@@ -1556,9 +1642,8 @@
   }
 
   function wireSelcal() {
-    request("GET", "/api/selcal/airlines", null, function (ok, data) {
-      if (ok && data.airlines) { airlines = data.airlines; el("cw-sc-tile").removeAttribute("data-cs"); if (state) renderSelcal(); }
-    });
+    loadAirlines();
+    el("cw-vp-cs").addEventListener("click", function () { if (this.classList.contains("click")) { vpShow++; renderVpilot(); } });
     scSavedOpen = load("CLEARWAY_SC_SAVED", false);
     var cs = el("cw-sc-callsign");
     wireInput(cs, scGenerate);
