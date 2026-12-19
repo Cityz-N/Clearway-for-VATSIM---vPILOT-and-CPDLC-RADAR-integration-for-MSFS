@@ -87,7 +87,7 @@
     <!-- Notepad -->
     <section class="view" id="view-notes" hidden>
       <div class="view-head"><h1>Notes</h1><span class="muted small-text" id="notesState"></span></div>
-      <textarea id="notesText" class="notes" placeholder="Frequencies, clearances, squawk codes, anything you want to keep handy…"></textarea>
+      <textarea id="notesText" class="notes" placeholder="Frequencies, clearances, squawk codes, anything you want to keep handy… Erased every time Clearway closes."></textarea>
     </section>
 
     <section class="view" id="view-messages">
@@ -305,6 +305,8 @@
     <!-- Settings -->
     <section class="view" id="view-settings" hidden>
       <div class="view-head"><h1>Settings</h1></div>
+      <!-- (1.6.0) a newer release on GitHub -->
+      <p class="upd" id="updLine" hidden><span id="updText"></span> <a id="updLink" target="_blank" rel="noopener">See what's new</a></p>
 
       <div class="card status-card">
         <div>
@@ -352,6 +354,8 @@
         <div class="seg" id="setTheme"><button type="button" data-theme="dark">Dark</button><button type="button" data-theme="black">Black</button><button type="button" data-theme="light">Light</button><button type="button" data-theme="custom">Custom</button></div>
         <!-- (1.5.3) the panel's glass look, over any theme (its colours and transparency come from the theme) -->
         <div class="toggle-row"><span>Glass look <span class="muted">(MSFS panel: a shine and a bright rim on the card, glass pills on the open tab and chat; how see-through it is: Colours › Transparency)</span></span><label class="switch"><input type="checkbox" id="setGlass"><i></i></label></div>
+        <div class="toggle-row"><span>Animations <span class="muted">(MSFS panel: the icon moves for new messages, the peek slides in)</span></span><label class="switch"><input type="checkbox" id="setAnim"><i></i></label></div>
+        <div class="toggle-row"><span>Regular text <span class="muted">(MSFS panel: no bold; thin text is harder to read on a very see-through card)</span></span><label class="switch"><input type="checkbox" id="setRegular"><i></i></label></div>
         <!-- (1.5.0) the chosen theme's colours (MSFS panel, this page and the phone): Dark / Black / Light can be edited, Custom is free -->
         <details class="acc te" id="te">
           <summary>Colours <span class="muted" style="font-weight:400;margin-left:6px">(MSFS panel and this page)</span><span class="sum-note" id="teName">Dark</span></summary>
@@ -367,6 +371,16 @@
             <div class="te-alpha"><span>Transparency</span><input type="range" min="1" max="100" step="1" id="teAlpha"><b id="teAlphaV"></b></div>
             <!-- (1.5.35) the boxes inside the card (bars, messages, buttons, text box) -->
             <div class="te-alpha"><span>Boxes transparency</span><input type="range" min="1" max="100" step="1" id="teBoxAlpha"><b id="teBoxAlphaV"></b></div>
+            <!-- (1.6.0) the icon on its own -->
+            <div class="te-alpha"><span>Icon transparency</span><input type="range" min="1" max="100" step="1" id="teIconAlpha"><b id="teIconAlphaV"></b></div>
+            <div class="te-alpha"><span>Icon, nothing waiting</span><input type="range" min="1" max="100" step="1" id="teIconIdle"><b id="teIconIdleV"></b></div>
+            <!-- (1.6.0) two-colour background -->
+            <div class="toggle-row"><span>Two-colour background <span class="muted">(card, peek, icon, notepad and this page)</span></span><label class="switch"><input type="checkbox" id="teGrad"><i></i></label></div>
+            <div id="teGradBox">
+              <div class="te-grid"><label class="te-c"><input type="color" data-k="bg2"><span>Second colour</span></label></div>
+              <div class="te-alpha"><span>Direction</span><input type="range" min="0" max="360" step="5" id="teGradDir"><b id="teGradDirV"></b></div>
+              <div class="te-alpha"><span>Blend width</span><input type="range" min="0" max="100" step="1" id="teGradSize"><b id="teGradSizeV"></b></div>
+            </div>
             <div class="te-prev" id="tePrev"><div class="te-card"><div class="te-head"><b>vPilot</b><i></i></div><div class="te-box">Squawk 4621, climb FL240</div><div class="te-mut">Received 12:04z</div></div><div class="te-ico"><svg viewBox="0 0 24 24"><path d="M4 5h16v10H9l-5 4z"/></svg></div></div>
             <div class="te-warn hidden-block" id="teWarn">Text may be hard to read on this background.</div>
             <div class="toggle-row"><span>Coloured radar map <span class="muted">(sea and land in these colours; off: the grey map)</span></span><label class="switch"><input type="checkbox" id="setMapCol"><i></i></label></div>
@@ -379,10 +393,13 @@
         </details>
         <!-- (1.5.0) rescue: the panel's icon (or its radar / notepad window) out of view -->
         <div class="toggle-row"><span>MSFS panel: icon or window out of view? <span class="muted">(after a resolution or window change)</span></span><button type="button" class="ghost small" id="panelReset">Reset panel positions</button></div>
+        <!-- (1.6.0) only on the PC, when MSFS 2020 is installed -->
+        <div class="toggle-row" id="simStartRow" hidden><span>Start Clearway with MSFS 2020 <span class="muted">(adds Clearway to the sim's list of programs to start; MSFS 2024 isn't covered)</span></span><label class="switch"><input type="checkbox" id="setSimStart"><i></i></label></div>
+        <div class="toggle-row"><span>Tell me when a new version is out <span class="muted">(asks GitHub once when Clearway starts; nothing is downloaded, and nothing about you is sent)</span></span><label class="switch"><input type="checkbox" id="setUpdate"><i></i></label></div>
         <div class="toggle-row"><span>Open this page when Clearway starts <span class="muted">(otherwise double-click the tray icon)</span></span><label class="switch"><input type="checkbox" id="setBrowser"><i></i></label></div>
       </div>
 
-      <p class="muted small-text center">Clearway, an unofficial client for the Hoppie ACARS network. Inspired by EasyCPDLC.</p>
+      <p class="muted small-text center">Clearway <span id="appVersion"></span>, an unofficial client for the Hoppie ACARS network. Inspired by EasyCPDLC.</p>
     </section>
   </main>
 

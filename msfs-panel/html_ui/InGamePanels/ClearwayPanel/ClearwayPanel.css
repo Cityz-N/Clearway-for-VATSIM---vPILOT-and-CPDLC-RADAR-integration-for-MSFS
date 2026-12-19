@@ -842,17 +842,24 @@ textarea.cw-input { resize: none; overflow-y: hidden; line-height: 1.35em; min-h
 #cw-bubble.idle.error:hover { opacity: 1; background-color: #ff6b6b; border-color: #ff9d9d; }
 #cw-bubble.idle.error:hover .cw-glyph { fill: #2a0808; }
 /* after the start-up window alert, until the flight is activated (off blocks): a ring over the icon's border.
-   Yellow-green, retracting counterclockwise as the window runs out; electric orange once it has expired */
+   Yellow-green, retracting counterclockwise as the window runs out; red and a little bolder once it has expired */
 .cw-tring { display: none; position: absolute; left: -0.14em; top: -0.14em; width: 3.4em; height: 3.4em; overflow: visible; }
 .cw-tring circle { fill: none; stroke-width: 4.2; }
 .cw-tring-track { stroke: rgba(134, 239, 172, 0.18); }
 .cw-tring-arc { stroke: #86efac; stroke-linecap: round; }
 #cw-bubble.tsat-ring .cw-tring, #cw-bubble.tsat-late .cw-tring { display: block; }
 canvas.cw-tring { pointer-events: none; }
+/* (1.6.0) the faint track under the arc: not on the canvas, whose swap every second drew it twice (it blinked) */
+.cw-ttrack { display: none; position: absolute; box-sizing: border-box; border-radius: 50%; border: 1px solid transparent; pointer-events: none; }
+#cw-bubble.tsat-ring .cw-ttrack { display: block; }
+/* the icon's own border (yellow off VATSIM, blue or red otherwise) never shows through the emptied part of the ring, hovered or not */
+#cw-root #cw-bubble.tsat-ring, #cw-root #cw-bubble.tsat-ring:hover, #cw-root #cw-bubble.tsat-late, #cw-root #cw-bubble.tsat-late:hover { border-color: transparent !important; }
 #cw-bubble.tsat-ring, #cw-bubble.tsat-late { border-color: transparent; }
-#cw-bubble.idle.tsat-ring, #cw-bubble.idle.tsat-late { opacity: 0.55; border-color: transparent; background-color: rgba(58, 63, 72, 0.45); }
+/* (1.6.0) the ring at full strength (it was drawn at 55% on the faint icon): only the icon under it is faint, by its colours */
+#cw-bubble.idle.tsat-ring, #cw-bubble.idle.tsat-late { opacity: 1; border-color: transparent; background-color: rgba(58, 63, 72, 0.25); }
+#cw-bubble.idle.tsat-ring .cw-glyph, #cw-bubble.idle.tsat-late .cw-glyph { fill: rgba(200, 200, 200, 0.55); }
 #cw-bubble.tsat-late .cw-tring-track { stroke: transparent; }
-#cw-bubble.tsat-late .cw-tring-arc { stroke: #ff7a00; stroke-linecap: butt; }
+#cw-bubble.tsat-late .cw-tring-arc { stroke: #ff3b3b; stroke-linecap: butt; }
 /* "Clearway not running": red dot, and a button to start Clearway through the vPilot plugin */
 .cw-cw-run { padding-left: 0.6em; padding-right: 0.6em; background-color: var(--rose-soft); color: var(--rose); }
 .cw-cw-run.starting { background-color: var(--mint-soft); color: var(--mint); }
@@ -1188,3 +1195,77 @@ canvas.cw-tring { pointer-events: none; }
 /* (1.5.35) the × on vPilot messages: small, after the time (and at the end of SELCAL / broadcast lines) */
 .cw-vmsg .cw-del, .cw-vinfo .cw-del { margin-left: 0.35em; padding: 0 0.2em; font-size: 1.05em; }
 .cw-valert .cw-del { float: right; margin-left: 0.4em; padding: 0 0.2em; font-size: 1em; color: inherit; }
+
+/* ================= 1.6.0 ================= */
+/* CTOT: under the callsign when hovering the icon, at the end of the peek, and the clock after the flight is activated */
+.cw-bub-ctot { margin-top: 0.1em; font-size: 0.88em; color: #ffd28f; }
+.cw-peek-foot.ctot { color: var(--amber); font-weight: bold; }
+.cw-clock.ctot { color: var(--amber); font-weight: bold; }
+#cw-peek.ctot { border-left-color: #f5b14c; }
+#cw-peek.ctot .cw-peek-kind { background-color: var(--amber-soft); color: var(--amber); }
+#cw-peek.ctot .cw-peek-big { color: var(--amber); }
+/* "Turn off Clearway": a right click on the icon while Clearway isn't running */
+#cw-peek.off { border-left-color: var(--rose); cursor: default; }
+#cw-peek.off .cw-peek-kind { background-color: var(--rose-soft); color: var(--rose); }
+/* Settings > Options > Regular text: no bold anywhere in the panel */
+#cw-root.regular, #cw-root.regular * { font-weight: normal !important; }
+
+/* ================= icon animations =================
+   Only transform and opacity. The class is on #cw-root (fx-...): render() rewrites the icon's own classes all the time,
+   which must not restart an animation.
+   !important: with the sim's menu animations off, its common.css has
+   html:not(.animationsEnabled) :not(.animationsAlwaysEnabled) { animation: none !important }; the id wins over that. */
+#cw-root.fx-private #cw-bubble, #cw-root.fx-mention #cw-bubble, #cw-root.fx-cpdlc #cw-bubble, #cw-root.fx-contact #cw-bubble,
+#cw-root.fx-selcal #cw-bubble, #cw-root.fx-wilco #cw-bubble { opacity: 1 !important; }
+/* private message: one soft bounce */
+#cw-root.fx-private #cw-bubble { animation: cw-bounce 0.7s ease-out 1 !important; }
+@keyframes cw-bounce { 0% { transform: translateY(0); } 30% { transform: translateY(-0.75em); } 55% { transform: translateY(0); } 75% { transform: translateY(-0.22em); } 100% { transform: translateY(0); } }
+/* your callsign on the frequency: a quick double pulse */
+#cw-root.fx-mention #cw-bubble { animation: cw-pulse 0.24s ease-in-out 4 alternate !important; }
+@keyframes cw-pulse { from { transform: scale(1); } to { transform: scale(1.2); } }
+/* CPDLC: two amber rings spreading out. They're in #cw-fxlayer, cut into strips around the peek, the card and the
+   windows (placeRings), so they stop at their edges even when those are see-through */
+#cw-fxlayer { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+.cw-fxclip { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.cw-fxring { position: absolute; left: 0; top: 0; width: 3.4em; height: 3.4em; box-sizing: border-box; border-radius: 50%;
+  border: 0.17em solid #f5b14c; opacity: 0; pointer-events: none; }
+#cw-root.fx-cpdlc .cw-fxring { animation: cw-ping 1.4s ease-out 1 !important; }
+#cw-root.fx-cpdlc .cw-fxring.b { animation-delay: 0.45s !important; }
+@keyframes cw-ping { 0% { transform: scale(1); opacity: 0.95; } 100% { transform: scale(2.5); opacity: 0; } }
+/* contact me: stronger cyan rings and a throb, 5 seconds (or until it's opened) */
+#cw-root.fx-contact .cw-fxring { border-color: #00f0ea; border-width: 0.28em; animation: cw-ping 1.25s ease-out 4 !important; }
+#cw-root.fx-contact .cw-fxring.b { animation: cw-ping 1.25s ease-out 3 !important; animation-delay: 0.625s !important; }
+#cw-root.fx-contact #cw-bubble { animation: cw-throb 0.625s ease-in-out 8 alternate !important; }
+@keyframes cw-throb { from { transform: scale(1); } to { transform: scale(1.1); } }
+/* SELCAL: two flashes, a pause, two more (like the two-tone chime) */
+.cw-fxflash { position: absolute; left: -0.14em; top: -0.14em; width: 3.4em; height: 3.4em; border-radius: 50%; background-color: #cfc8ff; opacity: 0; pointer-events: none; }
+#cw-root.fx-selcal .cw-fxflash { animation: cw-selflash 2s linear 1 !important; }
+#cw-root.fx-selcal #cw-bubble { animation: cw-selbeat 2s linear 1 !important; }
+@keyframes cw-selflash { 0%, 11%, 18%, 29%, 56%, 67%, 74%, 85%, 100% { opacity: 0; } 2%, 9%, 20%, 27%, 58%, 65%, 76%, 83% { opacity: 0.85; } }
+@keyframes cw-selbeat { 0%, 11%, 18%, 29%, 56%, 67%, 74%, 85%, 100% { transform: scale(1); } 2%, 9%, 20%, 27%, 58%, 65%, 76%, 83% { transform: scale(1.12); } }
+/* answer sent: a green sweep around the rim (two half circles turning: no SVG dashes, no canvas) */
+.cw-fxhalf { position: absolute; top: -0.34em; width: 1.9em; height: 3.8em; overflow: hidden; opacity: 0; pointer-events: none; }
+.cw-fxhalf.r { left: 50%; } .cw-fxhalf.l { right: 50%; }
+.cw-fxhalf i { position: absolute; top: 0; width: 3.8em; height: 3.8em; box-sizing: border-box; border-radius: 50%; border: 0.24em solid transparent; transform: rotate(-135deg); }
+.cw-fxhalf.r i { right: 0; border-top-color: #4fd1a1; border-right-color: #4fd1a1; }
+.cw-fxhalf.l i { left: 0; border-bottom-color: #4fd1a1; border-left-color: #4fd1a1; }
+#cw-root.fx-wilco .cw-fxhalf { animation: cw-sweepfade 1.5s linear 1 !important; }
+#cw-root.fx-wilco .cw-fxhalf i { animation: cw-turn 0.4s linear 1 forwards !important; }
+#cw-root.fx-wilco .cw-fxhalf.l i { animation-delay: 0.4s !important; }
+@keyframes cw-turn { from { transform: rotate(-135deg); } to { transform: rotate(45deg); } }
+@keyframes cw-sweepfade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
+/* SELCAL in lavender, with its own number and quarter at the icon's bottom right */
+.cw-ndot.sc { top: auto; bottom: -0.3em; right: -0.35em; background-color: #a99dff; color: #17103d; }
+.cw-qglow.sc { background: linear-gradient(315deg, rgba(169, 157, 255, 1) 18%, rgba(169, 157, 255, 0.6) 34%, rgba(169, 157, 255, 0) 54%); }
+#cw-bubble.q-sc .cw-qglow.sc { display: block; }
+#cw-peek.sc { border-left-color: var(--lav); }
+#cw-peek.sc .cw-peek-kind, .cw-chip.selcal, .cw-valert.selcal { background-color: var(--lav-soft); color: var(--lav); }
+/* the peek slides out from the icon (from its left, or from its right when it opens on the left) */
+#cw-root.fx-on.peek-in #cw-peek { animation: cw-slide-r 0.25s ease-out 1 !important; }
+#cw-root.fx-on.peek-in.peek-left #cw-peek { animation: cw-slide-l 0.25s ease-out 1 !important; }
+@keyframes cw-slide-r { from { opacity: 0; transform: translateX(-1.6em); } to { opacity: 1; transform: translateX(0); } }
+@keyframes cw-slide-l { from { opacity: 0; transform: translateX(1.6em); } to { opacity: 1; transform: translateX(0); } }
+
+/* under the icon: the TSAT and how long until its window opens (turquoise), closes (green), or that it's over (red) */
+.cw-bub-tsat { margin-top: 0.1em; font-size: 0.88em; color: #40e0d0; white-space: nowrap; }
+.cw-bub-tsat.go { color: #86efac; } .cw-bub-tsat.late { color: #ff8a8a; }

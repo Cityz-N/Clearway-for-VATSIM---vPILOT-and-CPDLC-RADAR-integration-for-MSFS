@@ -17,6 +17,7 @@ LRESULT = ctypes.c_ssize_t
 WNDPROC = ctypes.WINFUNCTYPE(LRESULT, wt.HWND, wt.UINT, wt.WPARAM, wt.LPARAM)
 
 WM_DESTROY = 0x0002
+WM_ENDSESSION = 0x0016
 WM_COMMAND = 0x0111
 WM_TIMER = 0x0113
 WM_NULL = 0x0000
@@ -78,8 +79,9 @@ class TrayIcon:
     ID_BASE = 1000
 
     def __init__(self, icon_path: str, tooltip: Callable[[], str], menu: Callable[[], list],
-                 on_open: Callable[[], None]):
+                 on_open: Callable[[], None], on_windows_end: Callable[[], None] | None = None):
         self._icon_path = icon_path
+        self._on_windows_end = on_windows_end   # (1.6.0) Windows is shutting down or signing out
         self._tooltip = tooltip
         self._menu = menu
         self._on_open = on_open
@@ -178,6 +180,10 @@ class TrayIcon:
             return 0
         if msg == self._taskbar_created:       # Explorer restarted: put the icon back
             self._add_icon()
+            return 0
+        if msg == WM_ENDSESSION:
+            if wparam and self._on_windows_end:
+                self._on_windows_end()
             return 0
         if msg == WM_DESTROY:
             if self._nid:

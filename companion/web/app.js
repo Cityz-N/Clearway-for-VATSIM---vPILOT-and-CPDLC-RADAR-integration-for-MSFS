@@ -85,7 +85,7 @@
 
   // When Clearway closes, Windows' firewall usually drops the phone's requests silently instead of refusing them,
   // so a request would hang for a minute or more: give up after 5 s and show "not running"
-  let polling = false, pollStarted = 0;
+  let polling = false, pollStarted = 0, pollFails = 0;
   async function poll(force) {
     if (polling && Date.now() - pollStarted < 6000) return;      // one request at a time
     polling = true;
@@ -103,7 +103,10 @@
       state = data;
       render();
       tryNameAddress(data.name_url);
+      pollFails = 0;
     } catch (e) {
+      // (1.6.0) Clearway closed: the notepad is erased with it, here too (it comes back if Clearway kept it)
+      if (++pollFails === 3) hooks.forEach((h) => { try { if (h.down) h.down(); } catch (x) {} });
       setDot("error");
       $("sub").textContent = "Clearway not running on the PC";
       version = 0;                        // full state again when it's back
@@ -248,10 +251,10 @@
 
   // ---- (1.5.0) theme editor: the MSFS panel's colours. Same defaults as ClearwayPanel.js THEME_DEFAULTS
   const THEME_DEFAULTS = {
-    dark: { bg: "#050e17", box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, box_alpha: 0.5, sea: "#172131", land: "#39424f" },
-    black: { bg: "#000000", box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, box_alpha: 0.5, sea: "#161616", land: "#363636" },
-    light: { bg: "#e4e8f0", box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, box_alpha: 0.5, sea: "#2f4052", land: "#56616d" },
-    custom: { bg: "#1a1033", box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, box_alpha: 0.5, sea: "#1b1430", land: "#3b3352" },
+    dark: { bg: "#050e17", bg2: "#16406e", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, box_alpha: 0.5, sea: "#172131", land: "#39424f" },
+    black: { bg: "#000000", bg2: "#3a3a3a", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, box_alpha: 0.5, sea: "#161616", land: "#363636" },
+    light: { bg: "#e4e8f0", bg2: "#b9cdf2", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, box_alpha: 0.5, sea: "#2f4052", land: "#56616d" },
+    custom: { bg: "#1a1033", bg2: "#5a2a8a", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, box_alpha: 0.5, sea: "#1b1430", land: "#3b3352" },
   };
   const THEME_NAMES = { dark: "Dark", black: "Black", light: "Light", custom: "Custom" };
   let teLocal = {}, teTimer = null, teTheme = "dark";      // edits not saved yet (so the pickers don't jump back)
@@ -263,13 +266,15 @@
   // (1.5.0) an edited theme (and Custom) colours this page too (settings on the PC, the phone): the page's own
   // variables from the same 6 colours. Remembered for the next start's first paint (index.html)
   const PAGE_VARS = ["--bg", "--surface", "--surface-2", "--line", "--text", "--muted", "--accent", "--accent-soft", "--var-text",
-    "--bar", "--bar-line", "--tabbar", "--placeholder", "--focus", "--track", "--dot", "--on-accent"];
+    "--bar", "--bar-line", "--tabbar", "--placeholder", "--focus", "--track", "--dot", "--on-accent", "--page-grad"];
+  // (1.6.0) two-colour background, as ClearwayPanel.js gradCss
+  const gradCss = (c1, c2, a, dir, size) => { const h = Math.max(0, Math.min(100, size)) / 2; return `linear-gradient(${dir}deg, ${rgba(c1, a)} ${50 - h}%, ${rgba(c2, a)} ${50 + h}%)`; };
   const mixHex = (a, b, t) => "#" + rgbOf(a).map((v, i) => ("0" + Math.round(v + (rgbOf(b)[i] - v) * t).toString(16)).slice(-2)).join("");
   function applyPageColors(t, c) {
     const root = document.documentElement.style;
     let vars = null;
     if (c) {
-      const light = lumOf(rgbOf(c.bg)) > 0.4;
+      const light = lumOf(rgbOf(c.grad ? mixHex(c.bg, c.bg2, 0.5) : c.bg)) > 0.4;
       if (t === "custom") { if (light) document.documentElement.dataset.theme = "light"; else delete document.documentElement.dataset.theme; }
       vars = {
         "--bg": c.bg, "--surface": c.box, "--surface-2": mixHex(c.box, c.text, 0.08), "--line": mixHex(c.box, c.text, 0.14),
@@ -278,6 +283,7 @@
         "--bar-line": rgba(mixHex(c.box, c.text, 0.14), 0.8), "--tabbar": rgba(c.box, 0.9), "--placeholder": mixHex(c.text, c.bg, 0.55),
         "--focus": mixHex(c.accent, c.bg, 0.4), "--track": mixHex(c.box, c.text, 0.2), "--dot": mixHex(c.box, c.text, 0.3),
         "--on-accent": lumOf(rgbOf(c.accent)) > 0.4 ? "#0b1020" : "#ffffff",
+        "--page-grad": c.grad ? gradCss(c.bg, c.bg2, 1, c.grad_dir, c.grad_size) : "none",
       };
       $("themeColor").content = c.bg;
     }
@@ -304,22 +310,31 @@
     const ba = c.box_alpha == null ? 0.5 : c.box_alpha;   // (1.5.35) the boxes inside the card: their own slider
     if (document.activeElement !== $("teBoxAlpha")) $("teBoxAlpha").value = Math.round(ba * 100);
     $("teBoxAlphaV").textContent = Math.round(ba * 100) + "%";
+    // (1.6.0) the icon's own sliders (until it's moved, the first one follows Transparency) and the two-colour background
+    const ia = c.icon_alpha == null ? c.alpha : c.icon_alpha;
+    const slide = (id, v, unit) => { if (document.activeElement !== $(id)) $(id).value = v; $(id + "V").textContent = v + unit; };
+    slide("teIconAlpha", Math.round(ia * 100), "%"); slide("teIconIdle", Math.round(c.icon_idle * 100), "%");
+    slide("teGradDir", c.grad_dir, "°"); slide("teGradSize", c.grad_size, "%");
+    $("teGrad").checked = !!c.grad;
+    $("teGradBox").hidden = !c.grad;
     $("setMapCol").checked = !!st.map_colored;
     $("setGlass").checked = !!st.panel_glass;
     $("teMap").classList.toggle("off", !st.map_colored);
     // the preview: the card's glass over a bright and a dark scene, its box, faint text and the icon
     const card = $("tePrev").querySelector(".te-card");
-    card.style.background = rgba(c.bg, c.alpha); card.style.color = c.text;
+    card.style.background = c.grad ? gradCss(c.bg, c.bg2, c.alpha, c.grad_dir, c.grad_size) : rgba(c.bg, c.alpha); card.style.color = c.text;
     card.querySelector(".te-head b").style.color = c.text;
     card.querySelector(".te-head i").style.background = c.accent;
     const box = card.querySelector(".te-box"); box.style.background = rgba(c.box, ba); box.style.color = c.text;
     card.querySelector(".te-mut").style.color = rgba(c.text, 0.7);
-    const ico = $("tePrev").querySelector(".te-ico"); ico.style.background = c.icon_bg; ico.style.borderColor = c.icon_fg; ico.querySelector("svg").style.fill = c.icon_fg;
+    const ico = $("tePrev").querySelector(".te-ico"); ico.style.background = c.grad ? gradCss(c.icon_bg, c.bg2, ia, c.grad_dir, c.grad_size) : rgba(c.icon_bg, ia); ico.style.borderColor = c.icon_fg; ico.querySelector("svg").style.fill = c.icon_fg;
     // readability: text against the glass over a bright scene and a dark one, and inside a box (warning only)
-    const T = rgbOf(c.text), worst = Math.min(...[[232, 238, 245], [16, 22, 29]].map((scene) => {
-      const glass = over(rgbOf(c.bg), c.alpha, scene), boxed = over(rgbOf(c.box), ba, glass);
+    // (1.6.0: against both colours of a two-colour background)
+    const T = rgbOf(c.text), grounds = c.grad ? [c.bg, c.bg2] : [c.bg];
+    const worst = Math.min(...[[232, 238, 245], [16, 22, 29]].map((scene) => Math.min(...grounds.map((g) => {
+      const glass = over(rgbOf(g), c.alpha, scene), boxed = over(rgbOf(c.box), ba, glass);
       return Math.min(ratio(T, glass), ratio(T, boxed));
-    }));
+    }))));
     $("teWarn").classList.toggle("hidden-block", worst >= 3);
     pageColorsFor(st);                                   // this page follows the edits live
   }
@@ -361,6 +376,15 @@
     $("setTsat").checked = st.vdgs_tsat !== false;
     $("setQuitVp").checked = st.quit_with_vpilot !== false;
     $("setKeys").checked = st.panel_capture_keys;
+    $("setAnim").checked = st.panel_animations !== false;
+    $("setRegular").checked = !!st.panel_regular;
+    $("setUpdate").checked = st.update_check !== false;
+    const onPc = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname), sim = s.sim_start || {};
+    $("simStartRow").hidden = !onPc || !sim.available;
+    $("setSimStart").checked = !!sim.on;
+    $("appVersion").textContent = s.app_version || "";
+    $("updLine").hidden = !s.update;
+    if (s.update) { $("updText").textContent = `Clearway ${s.update.version} is out (you have ${s.app_version}).`; $("updLink").href = s.update.url; }
     const vp = s.vpilot || {};
     $("vpStatus").textContent = !vp.active ? "vPilot not opened / plugin not found. Start vPilot, with the plugin installed."
       : vp.connected ? `Plugin running · vPilot connected as ${vp.callsign}` : "Plugin running · vPilot not connected to VATSIM";
@@ -532,7 +556,8 @@
     if (ok) { settingsDirty = false; $("setLogon").value = ""; }
   };
   const toggles = { setAdsc: "adsc_enabled", setBrowser: "open_browser_on_start",
-    setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setKeys: "panel_capture_keys" };
+    setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setKeys: "panel_capture_keys",
+    setAnim: "panel_animations", setRegular: "panel_regular", setUpdate: "update_check" };
   Object.entries(toggles).forEach(([id, k]) => $(id).addEventListener("change", (e) => act("settings", { [k]: e.target.checked })));
   document.querySelectorAll("#setTheme button").forEach((b) => b.addEventListener("click", () => {
     applyTheme(b.dataset.theme); act("settings", { theme: b.dataset.theme });
@@ -540,6 +565,12 @@
   document.querySelectorAll("#te input[type=color]").forEach((i) => i.addEventListener("input", () => teSet(i.dataset.k, i.value)));
   $("teAlpha").addEventListener("input", (e) => teSet("alpha", +e.target.value / 100));
   $("teBoxAlpha").addEventListener("input", (e) => teSet("box_alpha", +e.target.value / 100));
+  $("teIconAlpha").addEventListener("input", (e) => teSet("icon_alpha", +e.target.value / 100));
+  $("teIconIdle").addEventListener("input", (e) => teSet("icon_idle", +e.target.value / 100));
+  $("teGrad").addEventListener("change", (e) => teSet("grad", e.target.checked));
+  $("teGradDir").addEventListener("input", (e) => teSet("grad_dir", +e.target.value));
+  $("teGradSize").addEventListener("input", (e) => teSet("grad_size", +e.target.value));
+  $("setSimStart").addEventListener("change", (e) => act("sim_start", { on: e.target.checked }, e.target.checked ? "Clearway starts with MSFS 2020" : "Clearway no longer starts with MSFS").then((ok) => { if (!ok) poll(true); }));
   $("setMapCol").addEventListener("change", (e) => act("settings", { map_colored: e.target.checked }));
   $("setGlass").addEventListener("change", (e) => act("settings", { panel_glass: e.target.checked }));
   $("panelReset").addEventListener("click", () => act("panel_reset", {}, "Panel positions reset"));

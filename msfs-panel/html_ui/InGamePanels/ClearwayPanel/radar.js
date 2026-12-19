@@ -255,7 +255,7 @@
   }
   function drawRings(ws) {
     if (!rings.length) return;
-    ctx.font = "700 10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
+    ctx.font = wt(700) + "10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "bottom";
     for (var i = 0; i < rings.length; i++) {
       var r = rings[i], pts = ringPath(r.lat, r.lon, r.nm, ws);
@@ -517,7 +517,7 @@
     drawAirports(ws);
     // sector labels (after the airport badges, so they avoid them)
     if (view.z >= 5) {
-      ctx.font = "600 10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
+      ctx.font = wt(600) + "10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
       ctx.textBaseline = "middle";
       for (i = 0; i < secs.length; i++) {
         s = secs[i];
@@ -637,7 +637,7 @@
   function drawArrLines(ws) {
     if (!arrSel.length) return;
     var keep = [];
-    ctx.font = "700 10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
+    ctx.font = wt(700) + "10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
     ctx.textAlign = "center"; ctx.textBaseline = "bottom";
     for (var i = 0; i < arrSel.length; i++) {
       var cs = arrSel[i], p = null;
@@ -688,7 +688,7 @@
     badgeHits = [];
     if (view.z < 3.5) return;
     var i, j, a, list, bx, by;
-    ctx.font = "700 9px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
+    ctx.font = wt(700) + "9px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
     ctx.textBaseline = "middle";
     ctx.textAlign = "center";
     for (i = 0; i < atc.airports.length; i++) {
@@ -861,6 +861,7 @@
     if (!list.length) return;
     ctx.textBaseline = "alphabetic";
     var lh = 11, i, p;
+    var CSF = wt(700) + "10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";   // callsigns; BOLD: 7700, always
     var BOLD = "700 10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif", REG = "10px Selawik, 'Roboto-Regular', Roboto, 'Segoe UI', Arial, sans-serif";
     for (i = 0; i < list.length; i++) {
       p = list[i];
@@ -871,7 +872,7 @@
       var fr = isSel && p.freq ? "  " + p.freq.split(" ")[0] : "";
       var l2 = isSel ? (p.arr ? p.arr + "  " : "") + altText(p) + "  " + p.gs + "kt" : (p.arr || "");
       var emg = isEmergency(p), sqT = emg ? (l2 ? "  7700" : "7700") : "";   // bold red, after the arrival
-      ctx.font = BOLD;
+      ctx.font = CSF;
       var wCs = ctx.measureText(cs).width, wSq = sqT ? ctx.measureText(sqT).width : 0;
       ctx.font = REG;
       var wTyp = ctx.measureText(typ).width, wFr = ctx.measureText(fr).width, wL2 = l2 ? ctx.measureText(l2).width : 0;
@@ -888,12 +889,12 @@
         } else {
           // compact: no box, just a thin dark outline under the text so it stays readable on the map
           ctx.lineWidth = 2.5; ctx.strokeStyle = "rgba(8,11,16,0.85)"; ctx.lineJoin = "round";
-          ctx.font = BOLD; ctx.strokeText(cs, bx + 2, by + lh);
+          ctx.font = CSF; ctx.strokeText(cs, bx + 2, by + lh);
           ctx.font = REG; ctx.strokeText(typ, bx + 2 + wCs, by + lh);
           if (l2) ctx.strokeText(l2, bx + 2, by + lh * 2 + 1);
           if (sqT) { ctx.font = BOLD; ctx.strokeText(sqT, bx + 2 + wL2, by + lh * 2 + 1); }
         }
-        ctx.font = BOLD;
+        ctx.font = CSF;
         ctx.fillStyle = p.cs === mineCs ? "#5dff9b" : (isSel ? "#4fd1ff" : "#ffffff");
         ctx.fillText(cs, bx + 2, by + lh);
         ctx.font = REG;
@@ -924,6 +925,8 @@
   }
 
   // ------------------------------------------------------------ info card
+  // (1.6.0) Settings > Regular text: the map's labels too
+  function wt(w) { var r = document.getElementById("cw-root"); return r && r.classList.contains("regular") ? "" : w + " "; }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
 
   function showCard() {
@@ -953,11 +956,11 @@
       if (!a && !t) { selected = null; c.className = "hidden"; showTraffic(); return; }
       // the airport name sits on the ICAO line; departures/arrivals live in their own box (showTraffic)
       h = "<div class='cs'>" + esc(selected.key) + (t && t.name ? "<span class='nm'>" + esc(t.name) + "</span>" : "") + "</div>";
-      // (1.5.0) its range rings: the circle button left of the X (lists them: "◎ 25 · 100 nm"); click to edit,
+      // (1.5.0) its range rings: the range arcs button left of the X (lists them: "◎ 25 · 100 nm"); click to edit,
       // right click to remove them all
       var mine = rings.filter(function (r) { return r.icao === selected.key; });
       h += "<span class='rr" + (mine.length ? " on" : "") + "' id='rd-cardring' title='" + (mine.length ? "Range rings (right click to remove them)" : "Range ring") + "'>" +
-        "<svg viewBox='0 0 20 20'><circle cx='10' cy='10' r='7'/><circle class='c' cx='10' cy='10' r='1.7'/></svg>" +
+        "<svg viewBox='0 0 24 24'><path d='M2.5 13a9.5 9.5 0 0 1 19 0M7 14.5a5 5 0 0 1 10 0'/><path class='c' d='M12 14.5l2.8 6.5h-5.6z'/></svg>" +
         (mine.length ? "<span class='v'>" + mine.map(function (r) { return r.nm; }).join(" · ") + " nm</span>" : "") + "</span>";
       if (cardRingOpen) {
         h += "<div class='rrow'>";
@@ -1647,8 +1650,8 @@
       '<div id="rd-data" class="rdbtn"><svg viewBox="0 0 20 20"><path d="M4 16V10M10 16V4M16 16V8"/></svg>' +
         '<div id="rd-status">connecting...</div></div>' +
       // range rings: the menu (up to 5 rings, any airport, 1-1500 nm); green while rings are shown
-      '<div id="rd-ringbtn" class="rdbtn" title="Range rings"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="7"/>' +
-        '<circle class="c" cx="10" cy="10" r="1.7"/></svg></div>' +
+      '<div id="rd-ringbtn" class="rdbtn" title="Range rings"><svg viewBox="0 0 24 24">' +      // (1.6.0) range arcs, like a navigation display (it was a circle)
+        '<path d="M2.5 13a9.5 9.5 0 0 1 19 0M7 14.5a5 5 0 0 1 10 0"/><path class="c" d="M12 14.5l2.8 6.5h-5.6z"/></svg></div>' +
       '<div id="rd-expand" class="hidden" title="Bigger radar">' +
         '<svg class="ex" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg>' +     // arrows out
         '<svg class="sh" viewBox="0 0 24 24"><path d="M20 4l-6 6M14 4v6h6M4 20l6-6M10 20v-6H4"/></svg></div>' +   // arrows in

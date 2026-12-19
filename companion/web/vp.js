@@ -93,9 +93,16 @@
       if (!el || !v || document.activeElement === el) return;
       if (!el.value || (el.dataset.auto !== undefined && el.value === el.dataset.auto)) { el.value = v; el.dataset.auto = v; }
     };
-    fill("vpCs", last.callsign || s.callsign);
-    auto("vpType", vfp.type || last.type || f.aircraft);
-    auto("vpSelcal", fmtSelcal(vfp.selcal || last.selcal));
+    // (1.6.0) callsign and type as a pair, from the same flight (as ClearwayPanel.js): VATSIM flight plan, SimBrief, last
+    const sbp = (s.selcal && s.selcal.simbrief) || {};
+    const pairs = [{ cs: vfp.callsign, type: vfp.type, sc: vfp.selcal }, { cs: sbp.callsign, type: sbp.aircraft, sc: sbp.selcal }];
+    if (!last.observer) pairs.push({ cs: last.callsign, type: last.type, sc: last.selcal });
+    pairs.push({ cs: s.callsign, type: f.aircraft });
+    const from = pairs.find((p) => p.cs && p.type) || {};
+    const anyCs = pairs.find((p) => p.cs) || {}, anyType = pairs.find((p) => p.type) || {};
+    auto("vpCs", $("vpObserver").checked && last.observer && last.callsign ? last.callsign : from.cs || anyCs.cs || last.callsign);
+    auto("vpType", from.type || anyType.type || last.type);
+    auto("vpSelcal", fmtSelcal(from.sc || vfp.selcal || last.selcal));
     document.querySelectorAll("#vpXpdr button").forEach((b) => {
       b.classList.toggle("on", vp.modec === true ? b.dataset.v === "c" : vp.modec === false ? b.dataset.v === "sby" : false);
       b.disabled = !vp.connected || !!vp.observer;
@@ -338,8 +345,16 @@
 
   // ------------------------------------------------------------ notepad
   let notesTimer = null, notesDirty = false;
+  // (1.6.0) Clearway closed: its notepad is erased, and this page never saves the old text back
+  let notesDown = false;
+  function notesGone() {
+    const ta = $("notesText");
+    notesDown = true;
+    if (document.activeElement !== ta) { ta.value = ""; $("notesState").textContent = ""; }
+  }
   function renderNotes(s) {
     const ta = $("notesText");
+    if (notesDown) { notesDown = false; clearTimeout(notesTimer); notesDirty = false; if (document.activeElement === ta) ta.value = s.notes || ""; }
     if (!notesDirty && document.activeElement !== ta && ta.value !== (s.notes || "")) ta.value = s.notes || "";
   }
   $("notesText").addEventListener("input", () => {
@@ -352,5 +367,6 @@
     }, 700);
   });
 
+  render.down = notesGone;
   CW.onRender(render);
 })();

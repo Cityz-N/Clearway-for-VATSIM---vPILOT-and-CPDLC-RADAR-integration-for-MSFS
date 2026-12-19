@@ -14,7 +14,7 @@ import sys
 import threading
 import webbrowser
 
-from clearway import __version__
+from clearway import __version__, simstart, updates
 from clearway.config import Config, data_dir
 from clearway.server import lan_ip, make_server, pc_name_url, web_root
 from clearway.procs import claim_single_instance, process_path
@@ -47,6 +47,7 @@ def watch_vpilot(cfg: Config, session: Session, on_quit) -> None:
         missing += 1
         if seen and missing >= 2 and cfg.get("quit_with_vpilot"):
             log.info("vPilot closed: Clearway quits too")
+            session.auto_quit = True                # (1.6.0) the notes stay for 15 minutes (session.end_notes)
             on_quit()
             return
 
@@ -88,6 +89,8 @@ def main() -> None:
     # one Clearway at a time (per port): checked before anything starts (Hoppie, vPilot, radar...)
     if not claim_single_instance(f"Clearway-{port}"):
         log.info("Clearway is already running: this second copy closes")
+        if "--with-sim" in sys.argv:              # (1.6.0) started by MSFS: no message box over the sim
+            return
         notify_user("Clearway is already running. Look for its icon next to the clock.")
         return
     if getattr(sys, "frozen", False):              # where Clearway.exe is, so the vPilot plugin can start it
@@ -102,6 +105,9 @@ def main() -> None:
         notify_user("Clearway is already running. Look for its icon next to the clock.")
         return
 
+    session.sim_start = simstart.status()         # (1.6.0)
+    simstart.refresh()
+    updates.start(session)
     session.port = port                           # session.base_url follows the PC's current IP
     session.name_url = pc_name_url(port)          # the phone app moves to this one when it can reach it
     local_url = f"http://localhost:{port}/"
@@ -125,6 +131,7 @@ def main() -> None:
             if session.status == "online":
                 session.disconnect()
             server.server_close()
+            session.end_notes()
         return
 
     from clearway.tray import TrayIcon
@@ -161,7 +168,7 @@ def main() -> None:
         ]
 
     icon = str(web_root() / "clearway.ico")
-    tray = TrayIcon(icon, tooltip, menu, open_page)
+    tray = TrayIcon(icon, tooltip, menu, open_page, on_windows_end=session.end_notes)
     threading.Thread(target=watch_vpilot, args=(cfg, session, quit_app), daemon=True, name="vpilot-watch").start()
     try:
         tray.run(balloon=None if first_run else "Clearway is running. Double-click this icon to open it.")
@@ -172,6 +179,7 @@ def main() -> None:
         session.disconnect()          # logs off ATC politely
     server.shutdown()
     server.server_close()
+    session.end_notes()               # (1.6.0) the notepad starts empty next time
 
 
 if __name__ == "__main__":

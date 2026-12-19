@@ -39,6 +39,9 @@ DEFAULTS = {
     "hoppie_url": "http://www.hoppie.nl/acars/system/connect.html",
     # (1.5.2) phone notifications (ntfy) removed at VATSIM's request: their settings are no longer read, so an old
     # config.json drops them the next time it's saved
+    "panel_animations": True,         # icon animations and the sliding peek
+    "panel_regular": False,           # (1.6.0) regular text in the MSFS panel instead of bold
+    "update_check": True,             # (1.6.0) look for a newer release on GitHub at start (updates.py)
     "panel_glass": False,             # (1.5.3) the MSFS panel's "Glass" look (shine, rim, glass pills on the active tab/chat)
     # Behaviour
     "adsc_enabled": True,
@@ -69,7 +72,13 @@ DEFAULTS = {
 
 
 THEMES = ("dark", "black", "light", "custom")
-COLOR_KEYS = ("bg", "box", "accent", "text", "icon_bg", "icon_fg", "sea", "land")
+COLOR_KEYS = ("bg", "bg2", "box", "accent", "text", "icon_bg", "icon_fg", "sea", "land")
+
+
+# numbers in a theme: (lowest, highest, decimals). (1.6.0) the icon's own transparency, normal and with nothing waiting,
+# and the two-colour background: its direction in degrees and how wide the blend is, in %
+NUMBER_KEYS = {"alpha": (0.01, 1.0, 2), "box_alpha": (0.01, 1.0, 2), "icon_alpha": (0.01, 1.0, 2), "icon_idle": (0.01, 1.0, 2),
+               "grad_dir": (0, 360, 0), "grad_size": (0, 100, 0)}
 
 
 def _hex(v) -> str | None:
@@ -94,11 +103,17 @@ def _merge_theme_colors(current: dict, update: dict) -> dict:
         for k, v in vals.items():
             if k in COLOR_KEYS and _hex(v):
                 cur[k] = _hex(v)
-            elif k in ("alpha", "box_alpha"):   # (1.5.35) box_alpha: the boxes inside the card, their own slider
+            elif k == "grad":                    # (1.6.0) two-colour background on / off
+                cur[k] = bool(v)
+            elif k in NUMBER_KEYS:
+                lo, hi, dec = NUMBER_KEYS[k]
                 try:
-                    cur[k] = round(max(0.01, min(1.0, float(v))), 2)   # (1.5.35) down to 1% (it stopped at 30%)
+                    n = float(v)
                 except (TypeError, ValueError):
-                    pass
+                    continue
+                if n == n:                       # not NaN
+                    n = max(lo, min(hi, n))
+                    cur[k] = round(n, dec) if dec else int(round(n))
     return out
 
 
@@ -146,6 +161,7 @@ class Config:
         editable = {
             "hoppie_logon": str, "vatsim_cid": str, "callsign_override": str,
             "adsc_enabled": bool, "open_browser_on_start": bool, "theme": str, "panel_glass": bool,
+            "panel_animations": bool, "panel_regular": bool, "update_check": bool,
             "vpilot_auto_connect": bool, "vpilot_all_frequency": bool,
             "vpilot_callsign": str, "vpilot_type": str, "vpilot_selcal": str, "vpilot_observer": bool,
             "panel_capture_keys": bool, "simbrief_user": str, "vdgs_tsat": bool, "quit_with_vpilot": bool,
@@ -184,6 +200,9 @@ class Config:
             "theme_colors": self.values.get("theme_colors") or {},
             "map_colored": bool(self.values.get("map_colored", False)),
             "panel_glass": bool(self.values.get("panel_glass", False)),
+            "panel_animations": bool(self.values.get("panel_animations", True)),
+            "panel_regular": bool(self.values.get("panel_regular", False)),
+            "update_check": bool(self.values.get("update_check", True)),
             "vpilot_auto_connect": self.values.get("vpilot_auto_connect", True),
             "vpilot_all_frequency": self.values.get("vpilot_all_frequency", False),
             "vdgs_tsat": self.values.get("vdgs_tsat", True),

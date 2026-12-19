@@ -26,14 +26,19 @@
         <div class="cw-fontload"><span>Aé</span><b style="font-weight:600">Aé</b><b>Aé</b></div>
 
         <!-- floating icon: vPilot count on the left, CPDLC count on the right -->
+        <div id="cw-fxlayer"></div>
         <div id="cw-bubble" class="offline" title="Clearway">
-          <span class="cw-qglow vp"></span><span class="cw-qglow cp"></span>
+          <span class="cw-fxflash"></span>
+          <span class="cw-fxhalf r"><i></i></span><span class="cw-fxhalf l"><i></i></span>
+          <span class="cw-qglow sc"></span><span class="cw-qglow vp"></span><span class="cw-qglow cp"></span>
           <svg viewBox="0 0 24 24" class="cw-glyph"><path d="M12 3.6c-4.7 0-8.5 3.3-8.5 7.4 0 2.2 1.1 4.2 3 5.6L6 20l4-1.9c.6.1 1.3.2 2 .2 4.7 0 8.5-3.3 8.5-7.4S16.7 3.6 12 3.6z"/></svg>
           <span class="cw-ndot vp hidden" id="cw-ndot-vp"></span>
           <span class="cw-ndot cp hidden" id="cw-ndot-cp"></span>
+          <span class="cw-ndot sc hidden" id="cw-ndot-sc"></span>
           <span class="cw-pause-mark"></span>
           <!-- TSAT ring: counts down the start-up window (see updateTsatRing) -->
           <!-- drawn on a canvas: MSFS ignores SVG stroke-dasharray (no countdown) and rasterizes SVG coarsely -->
+          <span class="cw-ttrack" id="cw-ttrack"></span>
           <canvas class="cw-tring" id="cw-tring-cv"></canvas>
           <span class="cw-odot hidden" id="cw-odot"></span>
           <span class="cw-bub-cs hidden" id="cw-bub-cs"></span>
@@ -277,7 +282,7 @@
                   <svg viewBox="0 0 24 24"><rect x="4" y="7" width="12" height="12" rx="2"/><path d="M12 4h8v8M20 4l-8 8"/></svg>
                 </div>
               </div>
-              <textarea id="cw-notes-text" class="cw-notes" placeholder="Notes: frequencies, clearances, squawk codes…"></textarea>
+              <textarea id="cw-notes-text" class="cw-notes" placeholder="Notes: frequencies, clearances, squawk codes… Erased when Clearway closes."></textarea>
               <!-- your SimBrief flight, under the notes: not part of the text, can't be erased (1.5.0) -->
               <div class="cn-ofp hidden" id="cn-ofp">
                 <div class="l1"><span id="cn-ofp-l1"></span><span class="rl" id="cn-ofp-rl" title="Reload your latest SimBrief flight plan"><svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></span></div>

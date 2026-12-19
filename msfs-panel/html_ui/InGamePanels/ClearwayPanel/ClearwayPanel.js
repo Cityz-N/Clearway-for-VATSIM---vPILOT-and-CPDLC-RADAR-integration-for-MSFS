@@ -132,14 +132,28 @@
     poll(true);
   }
 
+  // (1.6.0) failed polls in a row (about one a second). OFF_AFTER: right click offers to turn the icon's red status off;
+  // NOTES_GONE: the notepad's text leaves the screen (Clearway erases it when it closes)
+  var pollFails = 0, OFF_AFTER = 3, NOTES_GONE = 5, cwOff = false, notesTypedAway = false;
   function poll(force) {
     request("GET", "/api/state?panel=1&paused=" + (paused ? 1 : 0) + "&since=" + (force ? 0 : version), null, function (ok, data) {
       if (!ok) {
+        pollFails++;
         if (reachable) { reachable = false; pluginCheckedAt = 0; render(); }
+        if (pollFails === NOTES_GONE) renderNotes();     // Clearway closed: its notes are erased, here too
         checkPlugin();
         return;
       }
-      if (!reachable) { reachable = true; cwStarting = 0; }
+      pollFails = 0;
+      if (!reachable) {
+        reachable = true; cwStarting = 0;
+        cwOff = false;                                      // (1.6.0) "turned off" ends by itself when Clearway starts
+        if (el("cw-peek").classList.contains("off")) hidePeek();
+        // the notepad shows what Clearway has (nothing, after a normal close), except text typed while it was away
+        if (notesDirty && !notesTypedAway) notesDirty = false;
+        if (notesTypedAway) { notesTypedAway = false; saveNotes(); }
+        if (data.unchanged) { version = 0; return; }     // a full state next time
+      }
       if (data.unchanged) return;
       version = data.version;
       state = data;
@@ -189,10 +203,10 @@
   // gets a generated style over them: background, boxes, accent, text, icon background and symbol, transparency.
   // The defaults here are what the editor shows (the 1.4.0 contrast pass colours).
   var THEME_DEFAULTS = {
-    dark: { bg: "#050e17", box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, box_alpha: 0.5, sea: "#172131", land: "#39424f" },
-    black: { bg: "#000000", box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, box_alpha: 0.5, sea: "#161616", land: "#363636" },
-    light: { bg: "#e4e8f0", box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, box_alpha: 0.5, sea: "#2f4052", land: "#56616d" },
-    custom: { bg: "#1a1033", box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, box_alpha: 0.5, sea: "#1b1430", land: "#3b3352" }
+    dark: { bg: "#050e17", bg2: "#16406e", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#0b1826", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0b1826", icon_fg: "#5b9bd5", alpha: 0.75, box_alpha: 0.5, sea: "#172131", land: "#39424f" },
+    black: { bg: "#000000", bg2: "#3a3a3a", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#0e0e0e", accent: "#96aaff", text: "#e6e9f0", icon_bg: "#0e0e0e", icon_fg: "#cfcfcf", alpha: 0.75, box_alpha: 0.5, sea: "#161616", land: "#363636" },
+    light: { bg: "#e4e8f0", bg2: "#b9cdf2", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#eff1f5", accent: "#3553d4", text: "#151a26", icon_bg: "#eff1f5", icon_fg: "#3d7bbf", alpha: 0.9, box_alpha: 0.5, sea: "#2f4052", land: "#56616d" },
+    custom: { bg: "#1a1033", bg2: "#5a2a8a", grad: false, grad_dir: 160, grad_size: 100, icon_idle: 0.12, box: "#2a1d4d", accent: "#b69cff", text: "#efeaff", icon_bg: "#2a1d4d", icon_fg: "#b69cff", alpha: 0.6, box_alpha: 0.5, sea: "#1b1430", land: "#3b3352" }
   };
   function rgbOf(h) { h = String(h || "#000000"); return [parseInt(h.substr(1, 2), 16) || 0, parseInt(h.substr(3, 2), 16) || 0, parseInt(h.substr(5, 2), 16) || 0]; }
   function rgba(h, a) { var c = rgbOf(h); return "rgba(" + c[0] + ", " + c[1] + ", " + c[2] + ", " + a + ")"; }
@@ -205,20 +219,32 @@
     var c = rgbOf(h).map(function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
     return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
   }
+  // (1.6.0) the two-colour background: direction as in CSS (0 = upwards, 90 = to the right, 180 = downwards), size = how
+  // much of the box the blend takes (100% = all of it, 0% = a hard edge in the middle)
+  function gradCss(c1, c2, a, dir, size) {
+    var half = Math.max(0, Math.min(100, size)) / 2;
+    return "linear-gradient(" + dir + "deg, " + rgba(c1, a) + " " + (50 - half) + "%, " + rgba(c2, a) + " " + (50 + half) + "%)";
+  }
+  // the Glass look's shine, as in the stylesheet: laid over the two colours (both use the same CSS property)
+  var GLASS_CARD = "linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 30%, rgba(255, 255, 255, 0.02) 58%, rgba(255, 255, 255, 0.09) 100%), ";
+  var GLASS_ICON = "radial-gradient(circle at 34% 28%, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0) 55%)";
   var themeKey = "";
   function applyTheme() {
     var st = state && state.settings, root = el("cw-root");
     if (!st) return;
+    root.classList.toggle("regular", !!st.panel_regular);        // (1.6.0) regular text instead of bold
     var t = st.theme === "light" || st.theme === "black" || st.theme === "custom" ? st.theme : "dark";
     var edits = (st.theme_colors || {})[t], on = !emergency && (t === "custom" || (edits && Object.keys(edits).length > 0));
     // (1.5.0) the light-background styling (badges, greens, the active tab...) follows the colours actually used: a
     // light custom theme gets it too, and a Light theme edited dark doesn't (they washed out on a light background)
     var bgNow = on ? ((edits && edits.bg) || THEME_DEFAULTS[t].bg) : THEME_DEFAULTS[t].bg;
+    if (on && edits && edits.grad) bgNow = mixHex(bgNow, edits.bg2 || THEME_DEFAULTS[t].bg2, 0.5);
     root.classList.toggle("light", lum(bgNow) > 0.4);
     root.classList.toggle("black", t === "black");
     // (1.5.3) the Glass look (Settings), over whichever theme; off while squawking 7700 (the red stays plain)
     root.classList.toggle("glass", !!st.panel_glass && !emergency);
-    var key = on ? t + JSON.stringify(edits || {}) : "";
+    var glass = !!st.panel_glass && !emergency;
+    var key = on ? t + (glass ? "G" : "") + JSON.stringify(edits || {}) : "";
     root.classList.toggle("cw-themed", on);
     if (key === themeKey) return;
     themeKey = key;
@@ -228,6 +254,27 @@
     var c = {}, d = THEME_DEFAULTS[t];
     for (var k in d) c[k] = (edits && edits[k] !== undefined) ? edits[k] : d[k];
     var P = "#cw-root.cw-themed", I = " !important; ";
+    // (1.6.0) the icon's own transparency; not set yet: the card's, as before
+    var iconA = c.icon_alpha == null ? c.alpha : c.icon_alpha, idle = c.icon_idle;
+    // the faint icon's states keep their proportions (a yellow or red one is stronger than the plain one)
+    var op = function (f) { return " { opacity: " + Math.min(1, Math.round(idle / 0.12 * f * 1000) / 1000) + "; }\n"; };
+    var B = P + " #cw-bubble", iconCss = B + ".idle" + op(0.12) + B + ".idle:hover { opacity: 1; }\n" +
+      B + ".paused.idle" + op(0.35) + B + ".idle.novatsim" + op(0.3) + B + ".idle.error" + op(0.32) + B + ".idle.error:hover { opacity: 1; }\n" +
+      B + ".idle.tsat-ring, " + B + ".idle.tsat-late { opacity: 1; }\n";
+    var gradStyle = "";
+    if (c.grad) {
+      var G = function (a) { return gradCss(c.bg, c.bg2, a, c.grad_dir, c.grad_size); };
+      var two = function (sel, a) { return P + sel + " { background-color: transparent" + I + "background-image: " + (glass ? GLASS_CARD : "") + G(a) + I + "}\n"; };
+      gradStyle = two(" #cw-card", c.alpha) + two(" #cw-peek", c.alpha) + two(" #cw-notes-win", c.alpha) + two(" #cw-card.radar-tab", 1) +
+        // the icon: the two colours in its normal state only; its status colours (idle, red, yellow, green...) stay plain
+        B + " { background-color: transparent; background-image: " + (glass ? GLASS_ICON + ", " : "") + gradCss(c.icon_bg, c.bg2, iconA, c.grad_dir, c.grad_size) + "; }\n" +
+        [".idle", ".q-faint", ".alert-tsat", ".tsat-ring", ".tsat-late"].map(function (s) { return B + s; }).join(", ") +
+          " { background-image: " + (glass ? GLASS_ICON : "none") + "; }\n" +
+        B + ".idle { background-color: #3d3d3d; }\n" + B + ".q-faint { background-color: rgba(61, 61, 61, 0.12); }\n" +
+        B + ".idle.novatsim { background-color: #f2cf3a; }\n" + B + ".idle.error, " + B + ".idle.error:hover { background-color: #ff6b6b; }\n" +
+        B + ".alert-tsat { background-color: #86efac; }\n" + B + ".idle.tsat-ring, " + B + ".idle.tsat-late { background-color: rgba(58, 63, 72, 0.25); }\n" +
+        B + ".idle:hover, " + B + ".q-faint:hover { background-color: " + rgba(c.icon_bg, iconA) + "; }\n";
+    }
     // muted text (status lines, times, hints): the text colour tinted with the accent, so it follows the theme too
     var muted = mixHex(mixHex(c.text, c.accent, 0.35), c.bg, 0.25), onAccent = lum(c.accent) > 0.4 ? "#0b1020" : "#ffffff";
     tag.textContent =
@@ -235,7 +282,7 @@
         "--line: " + mixHex(c.box, c.text, 0.14) + I + "--text: " + c.text + I + "--muted: " + muted + I +
         "--accent: " + c.accent + I + "--accent-soft: " + rgba(c.accent, 0.16) + I + "--var-text: " + mixHex(c.accent, c.text, 0.3) + I +
         // (1.5.35) the icon follows Transparency too (user); its rim and symbol stay solid, so it never disappears
-        "--bubble: " + rgba(c.icon_bg, c.alpha) + I + "--bubble-line: " + c.icon_fg + I + "--glyph-off: " + c.icon_fg + I + "--icon-blue: " + c.icon_fg + I +
+        "--bubble: " + rgba(c.icon_bg, iconA) + I + "--bubble-line: " + c.icon_fg + I + "--glyph-off: " + c.icon_fg + I + "--icon-blue: " + c.icon_fg + I +
         "--on-accent: " + onAccent + I + "--unread: " + mixHex(c.bg, "#f5b14c", 0.14) + I + "}\n" +
       [" #cw-card", " #cw-peek", " #cw-com-pop", " #cw-notes-win", " #cw-radar-win"].map(function (s) { return P + s; }).join(", ") +
         // (1.5.35) the boxes inside (bars, messages, buttons) follow their own slider, "Boxes transparency" (was a fixed 50%)
@@ -250,7 +297,7 @@
       P + " #rd-radar { --rd-bg: " + rgba(mixHex(c.bg, c.box, 0.5), 0.88) + I + "--rd-panel: " + rgba(c.bg, 0.94) + I +
         "--rd-hover: " + rgba(mixHex(c.box, c.text, 0.12), 0.95) + I + "--rd-line: " + mixHex(c.box, c.text, 0.16) + I +
         "--rd-acc-line: " + mixHex(c.box, c.accent, 0.5) + I + "--rd-text: " + c.text + I + "--rd-acc: " + c.accent + I +
-        "--rd-muted: " + muted + I + "--rd-dim: " + mixHex(c.text, c.bg, 0.5) + I + "}\n";
+        "--rd-muted: " + muted + I + "--rd-dim: " + mixHex(c.text, c.bg, 0.5) + I + "}\n" + iconCss + gradStyle;
   }
 
   // The aircraft's transponder in the sim: 0 off, 1 standby, 2 test, 3 on, 4 altitude (= Mode C)
@@ -399,6 +446,90 @@
   function pick(t, name) { var n = t && t.closest ? t.closest("[" + name + "]") : null; return n ? n.getAttribute(name) : null; }
   function up(t, selector) { return t && t.closest ? t.closest(selector) : null; }
 
+  // ------------------------------------------------------------ icon animations
+  // One at a time; a more important one replaces it, a less important one is skipped. Only for messages that just
+  // arrived (not the ones already there when the panel opens), and never while notifications are muted.
+  var FX = { wilco: [0, 1500], "private": [1, 700], mention: [2, 960], cpdlc: [3, 1900], selcal: [4, 2000], contact: [5, 5000] };   // [importance, ms]
+  var fxNow = "", fxMsg = 0, fxTimer = null, fxSeen = {};
+  function fxOn() { return !paused && !!(state && state.settings && state.settings.panel_animations !== false); }
+  // The rings, cut around whatever is open next to the icon. A fixed set of strips that are only moved and resized
+  // (one that's hidden and shown again would restart its animation); unused ones are 0 x 0.
+  var fxClips = [], fxPlace = null;
+  function placeRings() {
+    var layer = el("cw-fxlayer"), b = el("cw-bubble"), i, j;
+    if (!fxClips.length) for (i = 0; i < 12; i++) {
+      var c = document.createElement("div");
+      c.className = "cw-fxclip";
+      c.innerHTML = "<span class='cw-fxring'></span><span class='cw-fxring b'></span>";
+      layer.appendChild(c); fxClips.push(c);
+    }
+    var bs = b.offsetWidth || 48, bx = b.offsetLeft, by = b.offsetTop, reach = bs * 0.8 + 4;
+    var parts = [[bx - reach, by - reach, bx + bs + reach, by + bs + reach]];      // left, top, right, bottom
+    ["cw-peek", "cw-card", "cw-notes-win", "cw-radar-win"].forEach(function (id) {
+      var o = el(id);
+      if (!o || !o.offsetWidth || o.classList.contains("hidden")) return;
+      var l = o.offsetLeft, t = o.offsetTop, r = l + o.offsetWidth, d = t + o.offsetHeight, out = [];
+      parts.forEach(function (q) {
+        if (l >= q[2] || r <= q[0] || t >= q[3] || d <= q[1]) { out.push(q); return; }
+        var y1 = Math.max(q[1], t), y2 = Math.min(q[3], d);
+        if (q[1] < t) out.push([q[0], q[1], q[2], t]);
+        if (q[3] > d) out.push([q[0], d, q[2], q[3]]);
+        if (q[0] < l) out.push([q[0], y1, l, y2]);
+        if (q[2] > r) out.push([r, y1, q[2], y2]);
+      });
+      parts = out;
+    });
+    for (i = 0; i < fxClips.length; i++) {
+      var k = fxClips[i], q = parts[i] || [0, 0, 0, 0], key = q.join(",") + "/" + bx + "/" + by;
+      if (k.getAttribute("data-k") === key) continue;
+      k.setAttribute("data-k", key);
+      k.style.left = q[0] + "px"; k.style.top = q[1] + "px";
+      k.style.width = (q[2] - q[0]) + "px"; k.style.height = (q[3] - q[1]) + "px";
+      for (j = 0; j < 2; j++) { k.children[j].style.left = (bx - q[0]) + "px"; k.children[j].style.top = (by - q[1]) + "px"; }
+    }
+  }
+  function stopFx() {
+    clearTimeout(fxTimer);
+    clearInterval(fxPlace);
+    if (fxNow) el("cw-root").classList.remove("fx-" + fxNow);
+    fxNow = ""; fxMsg = 0;
+  }
+  function playFx(name, id) {
+    if (!fxOn() || !FX[name] || (fxNow && FX[fxNow][0] > FX[name][0])) return;
+    stopFx();
+    void el("cw-bubble").offsetWidth;                  // so the same animation starts again
+    fxNow = name; fxMsg = id || 0;
+    if (name === "cpdlc" || name === "contact") { placeRings(); fxPlace = setInterval(placeRings, 50); }   // the peek may open, close or move meanwhile
+    el("cw-root").classList.add("fx-" + name);
+    fxTimer = setTimeout(stopFx, FX[name][1] + 50);
+  }
+  function checkFx() {
+    el("cw-root").classList.toggle("fx-on", fxOn());
+    if (!state || !reachable) return;
+    var best = "", bestId = 0;
+    for (var i = 0; i < state.messages.length; i++) {
+      var m = state.messages[i], k = m.id + "/" + m.ts;
+      if (m.id === fxMsg && m.acked && fxNow) stopFx();        // opened: it stops
+      if (m.dir !== "in" || fxSeen[k]) continue;
+      fxSeen[k] = 1;
+      if (m.acked || Date.now() - m.ts > 15000) continue;
+      var n = m.urgent === 1 ? "contact" : m.kind === "selcal" ? "selcal" : m.kind === "pm" ? "private"
+        : m.kind === "radio" && m.mention ? "mention" : m.kind === "cpdlc" || m.kind === "telex" ? "cpdlc" : "";
+      if (n && (!best || FX[n][0] >= FX[best][0])) { best = n; bestId = m.id; }
+    }
+    if (best) playFx(best, bestId);
+  }
+  // a positive answer went out: the green sweep
+  function answerFx(text) { if (/^(WILCO|ROGER|AFFIRM)\b/.test(String(text))) playFx("wilco"); }
+  // the peek just opened (not a new text in an open one)
+  function peekIn() {
+    var r = el("cw-root"), p = el("cw-peek");
+    r.classList.toggle("peek-left", p.offsetLeft < el("cw-bubble").offsetLeft);
+    r.classList.remove("peek-in");
+    void p.offsetWidth;
+    r.classList.add("peek-in");
+  }
+
   // ------------------------------------------------------------ render: shell
   function render() {
     applyTheme();
@@ -410,30 +541,33 @@
     var vpOnline = reachable && state && state.vpilot && state.vpilot.connected;
     // vPilot messages meant for me (private chats, SELCAL, frequency text with my callsign) colour the icon;
     // the rest (new frequency text for others, broadcasts) only show a small grey dot at its bottom left
-    var vpMine = 0;
+    var vpMine = 0, scCount = 0;             // SELCAL: its own number and colour, bottom right
     if (vpCount && state) for (var i = 0; i < state.messages.length; i++) {
       var m = state.messages[i];
-      if (m.dir === "in" && !m.acked && (m.kind === "pm" || m.kind === "selcal" || (m.kind === "radio" && m.mention))) vpMine++;
+      if (m.dir === "in" && !m.acked && (m.kind === "pm" || (m.kind === "radio" && m.mention))) vpMine++;
+      if (m.dir === "in" && !m.acked && m.kind === "selcal") scCount++;
     }
-    var vpOther = vpCount - vpMine + (reachable && state ? (state.quiet_vpilot || 0) : 0);
+    var vpOther = vpCount - vpMine - scCount + (reachable && state ? (state.quiet_vpilot || 0) : 0);
 
     bubble.className = "";
     if (status === "online" || vpOnline) bubble.classList.add("online");
-    if (!reachable) bubble.classList.add("error");
-    if (!vpOnline) bubble.classList.add("novatsim");     // the faint icon turns yellow while not on VATSIM
+    var off = cwOff && !reachable;                       // (1.6.0) status turned off from the icon: a plain faint icon
+    if (!reachable && !off) bubble.classList.add("error");
+    if (!vpOnline && !off) bubble.classList.add("novatsim");     // the faint icon turns yellow while not on VATSIM
     if (paused) {
       // notifications paused: the icon stays faint and quiet (no flash, colour or counters)
       bubble.classList.add("paused");
       if (!expanded) bubble.classList.add("idle");
     } else {
       // first seconds after the panel opens: fully visible so it's easy to find, then the usual faint icon
-      var anyUnread = vpMine > 0 || cpCount > 0 || vpOther > 0;
+      var anyUnread = vpMine > 0 || scCount > 0 || cpCount > 0 || vpOther > 0;
       if (!anyUnread && !expanded && Date.now() >= introUntil) bubble.classList.add("idle");   // nearly invisible until needed
       // a new message colours the quarter under its pill (no flashing): cyan top left for vPilot messages to me,
       // amber top right for CPDLC. With the card closed the rest of the icon fades away until hovered.
       // vPilot messages that aren't for me: no colour, only the grey dot (faint by colours, not opacity, so the dot shows)
       if (vpMine > 0) bubble.classList.add("q-vp");
       if (cpCount > 0) bubble.classList.add("q-cp");
+      if (scCount > 0) bubble.classList.add("q-sc");
       if (anyUnread && !expanded && Date.now() >= introUntil) bubble.classList.add("q-faint");
     }
     // start-up window open (TSAT -5 to +5 min) and not seen yet: the icon turns electric yellow-green
@@ -441,12 +575,12 @@
     if (tsatAlertOn) { bubble.classList.remove("idle"); bubble.classList.remove("q-faint"); bubble.classList.add("alert-tsat"); }
     // after that, until the flight is activated: a ring counting down the rest of the start-up window, then orange
     updateTsatRing();
-    lastVp = vpMine + vpOther; lastCp = cpCount;
-    el("cw-odot").classList.toggle("hidden", paused || !vpOther || vpMine > 0 || cpCount > 0);
-    var cs = myCallsign(), bcs = el("cw-bub-cs");
-    if (bcs.textContent !== cs) bcs.textContent = cs;
-    bcs.classList.toggle("hidden", !cs);
-    setDot("cw-ndot-vp", paused ? 0 : vpMine); setDot("cw-ndot-cp", paused ? 0 : cpCount);
+    lastVp = vpMine + scCount + vpOther; lastCp = cpCount;
+    el("cw-odot").classList.toggle("hidden", paused || !vpOther || vpMine > 0 || scCount > 0 || cpCount > 0);
+    // under the icon while hovering it: my callsign, and (1.6.0) the CTOT when there's one
+    underIcon();
+    setDot("cw-ndot-vp", paused ? 0 : vpMine); setDot("cw-ndot-cp", paused ? 0 : cpCount); setDot("cw-ndot-sc", paused ? 0 : scCount);
+    checkFx();
     checkUrgent();                                                    // "contact me" / SELCAL: their peek opens by itself
     setDot("cw-tdot-vp", vpCount); setDot("cw-tdot-cp", cpCount);
 
@@ -588,9 +722,18 @@
     // type and SELCAL: from your VATSIM flight plan (matched by your CID) when there is one, else your last connection.
     // A value filled in this way follows the flight plan when it arrives or changes; one you typed is never touched
     var vfp = (state && state.selcal && state.selcal.vatsim_fp) || {};
-    prefillInput("cw-vp-cs-in", last.callsign || (state && state.callsign));
-    autoInput("cw-vp-type-in", vfp.type || last.type || f.aircraft);
-    autoInput("cw-vp-selcal-in", vfp.selcal ? fmtSelcal(vfp.selcal) : last.selcal ? fmtSelcal(last.selcal) : "");
+    // (1.6.0) callsign and type as a pair, from the same flight: your VATSIM flight plan, else SimBrief, else your last
+    // connection (they came from different places, so they could belong to two flights, or one stayed empty)
+    var sbp = (state && state.selcal && state.selcal.simbrief) || {}, csNow = (state && state.callsign) || "";
+    var pairs = [{ cs: vfp.callsign, type: vfp.type, sc: vfp.selcal }, { cs: sbp.callsign, type: sbp.aircraft, sc: sbp.selcal }];
+    if (!last.observer) pairs.push({ cs: last.callsign, type: last.type, sc: last.selcal });
+    pairs.push({ cs: csNow, type: f.aircraft });
+    var from = pairs.filter(function (p) { return p.cs && p.type; })[0] || {};
+    var anyCs = pairs.filter(function (p) { return p.cs; })[0] || {}, anyType = pairs.filter(function (p) { return p.type; })[0] || {};
+    autoInput("cw-vp-cs-in", observerTick && last.observer && last.callsign ? last.callsign : from.cs || anyCs.cs || last.callsign);
+    autoInput("cw-vp-type-in", from.type || anyType.type || last.type);
+    var scv = from.sc || vfp.selcal || last.selcal;
+    autoInput("cw-vp-selcal-in", scv ? fmtSelcal(scv) : "");
     if (observerTick === null && state && state.vpilot) setObserverTick(!!last.observer);   // last choice
     renderVpSimbrief();
 
@@ -1151,9 +1294,17 @@
 
   // ------------------------------------------------------------ notepad
   var notesTimer = null, notesDirty = false;
+  function saveNotes() {
+    act("notes", { text: el("cw-notes-text").value }, null, null, function (ok) {
+      notesDirty = !ok;
+      el("cw-notes-state").textContent = ok ? "Saved" : "Not saved (is Clearway running?)";
+    });
+  }
   function renderNotes() {
-    var ta = el("cw-notes-text");
-    if (state && !notesDirty && document.activeElement !== ta && ta.value !== (state.notes || "")) ta.value = state.notes || "";
+    // (1.6.0) Clearway closed: the notepad is erased there, so its text goes here too (it comes back with Clearway if it
+    // was kept: after a crash, or within 15 minutes of vPilot closing)
+    var ta = el("cw-notes-text"), kept = reachable || pollFails < NOTES_GONE ? (state && state.notes) || "" : "";
+    if (state && !notesDirty && document.activeElement !== ta && ta.value !== kept) ta.value = kept;
     var cs = myCallsign(), h = el("cw-notes-cs");
     if (h.textContent !== cs) h.textContent = cs;
     // in its own window the row only holds the callsign (the detach button is hidden there): no empty row without one
@@ -1673,7 +1824,8 @@
     var now = Date.now();
     if (now - lastPeekAt < 350) return;      // mousedown + contextmenu fire for the same click
     lastPeekAt = now;
-    if (!state || !reachable) return;
+    if (!reachable) { if (pollFails >= OFF_AFTER) showOffPeek(); return; }   // (1.6.0) not a short drop: offer "turn off"
+    if (!state) return;
     // what a right click shows, in order: an unread message (for you or CPDLC), new frequency text for others (the
     // grey dot), then during the start-up window (TSAT -5 to +6) its countdown, else the last message again
     var msgs = state.messages.filter(peekable), vp = null, cp = null, quiet = null, last = null;
@@ -1697,7 +1849,63 @@
       last.acked = false;
       act("unack", { id: last.id }, null);
       showPeek(last, true);
+    } else if (ctotText()) {
+      showCtotPeek();
     }
+  }
+
+  // (1.6.0) Clearway isn't running: a right click offers to turn the icon's red status off (and back on). Only the
+  // panel's icon changes; nothing is saved, so it's red again at the next sim start, or normal once Clearway starts
+  function showOffPeek() {
+    var p = el("cw-peek");
+    closePeekReply(true);
+    peekMsg = null; peekUrgent = false;
+    p.className = "off";
+    p.style.borderLeftColor = "";
+    p.innerHTML = "<div class=\"cw-peek-head\"><span class=\"cw-peek-kind\">Clearway</span><span class=\"cw-station\">" + (cwOff ? "Turned off" : "Not running") + "</span></div>" +
+      "<div class=\"cw-peek-text\">" + (cwOff ? "Show the red status on the icon again?" : "Turn off Clearway? The icon fades and stops showing red, until Clearway starts or the next sim start.") + "</div>" +
+      "<div class=\"cw-actions\"><div class=\"cw-btn primary\" data-off=\"" + (cwOff ? "0" : "1") + "\">" + (cwOff ? "Show status" : "Turn off Clearway") + "</div>" +
+      "<div class=\"cw-btn\" data-off=\"x\">Cancel</div></div>";
+    placePeek();
+    armPeekClose(PEEK_MS);
+  }
+  // (1.6.0) CTOT: the plain time (no countdown), as long as Clearway has one for your flight (it stops after take-off)
+  function ctotNow() { return (state && reachable && state.tsat && state.tsat.ctot) || ""; }
+  function ctotText() { var c = ctotNow(); return c ? "CTOT " + esc(c) + "z" : ""; }
+  // CTOTs can move often. Looked at every second: a new, moved or cancelled one opens the peek by itself. It waits
+  // while a message's peek is open, then shows the latest time only. Nothing while notifications are muted.
+  var ctotSeen = null, ctotWas = "", ctotDue = false;
+  function checkCtot() {
+    if (!state || !reachable) return;
+    var t = state.tsat, c = ctotNow();
+    if (!ctotSeen) { ctotSeen = { cs: t ? t.callsign : "", c: c }; return; }       // the panel just opened: nothing is news
+    if (!t) { ctotDue = false; return; }
+    if (t.callsign !== ctotSeen.cs) { ctotSeen = { cs: t.callsign, c: "" }; ctotDue = false; }
+    if (c !== ctotSeen.c) {
+      if (!ctotDue) ctotWas = ctotSeen.c;
+      ctotSeen.c = c;
+      ctotDue = c !== ctotWas;                              // back to the time you last saw: no news
+    }
+    if (!ctotDue) return;
+    if (paused) { ctotDue = false; return; }
+    var p = el("cw-peek");
+    if (!p.classList.contains("hidden") && !p.classList.contains("tsat")) return;
+    ctotDue = false;
+    showCtotPeek(true);
+  }
+  function showCtotPeek(news) {
+    var p = el("cw-peek"), c = ctotNow();
+    clearInterval(tsatPeekTimer);                           // a start-up window peek left open would write over it
+    closePeekReply(true);
+    peekMsg = null; peekUrgent = false;
+    p.className = "tsat ctot";                             // like the start-up window's: a click opens the card
+    p.style.borderLeftColor = "";
+    p.innerHTML = "<div class=\"cw-peek-head\"><span class=\"cw-peek-kind\">CTOT</span><span class=\"cw-station\">" + esc(state.tsat.airport || "") + "</span></div>" +
+      "<div class=\"cw-peek-text\">" + (!news ? "Calculated take-off time" : !c ? "CTOT cancelled" : ctotWas ? "CTOT changed" : "New CTOT") + "</div>" +
+      "<div class=\"cw-peek-big\">" + (c ? esc(c) + "z" : "No CTOT") + "</div>" +
+      (news && ctotWas ? "<div class=\"cw-peek-foot\">Was " + esc(ctotWas) + "z</div>" : "");
+    placePeek();
+    armPeekClose(news ? 15000 : PEEK_MS);
   }
 
   // Right click on the icon during the start-up window (TSAT -5 to +6, full green icon or countdown ring), when no
@@ -1731,7 +1939,8 @@
         "<span class=\"cw-station\">" + esc(t.airport || "") + "</span>" +
         "<span class=\"cw-time\">" + (t.suggested ? "TOBT " + esc(t.tobt) : "TSAT " + esc(t.tsat)) + "z</span></div>" +
         "<div class=\"cw-peek-text\">Start-up window</div>" +
-        "<div class=\"cw-peek-big\" style=\"color:" + col + "\">" + pad2(Math.floor(s / 60)) + ":" + pad2(s % 60) + " left</div>";
+        "<div class=\"cw-peek-big\" style=\"color:" + col + "\">" + pad2(Math.floor(s / 60)) + ":" + pad2(s % 60) + " left</div>" +
+        (ctotText() ? "<div class=\"cw-peek-foot ctot\">" + ctotText() + "</div>" : "");
     }
     draw();
     clearInterval(tsatPeekTimer);
@@ -1779,6 +1988,7 @@
       foot += "<div class=\"cw-actions\">" + btns + "</div><div class=\"cw-peek-foot\" id=\"cw-peek-state\"></div>";
     }
     if (urgent) foot += "<div class=\"cw-peek-foot\">Stays until you click it</div>";
+    if (ctotText()) foot += "<div class=\"cw-peek-foot ctot\">" + ctotText() + "</div>";       // (1.6.0)
     // quick reply (1.5.0): a pen on private messages and frequency text, at the end of the message's last line
     var canReply = m.kind === "pm" || m.kind === "radio";
     p.className = (isVp ? "vp" : "") + (m.kind === "selcal" ? " sc" : "");
@@ -1876,7 +2086,7 @@
 
   function hidePeek() {
     if (peekReplyOpen) closePeekReply(true);
-    peekUrgent = false;
+    peekUrgent = false; peekShown = false;
     clearTimeout(peekTimer);
     el("cw-peek").classList.add("hidden");
     peekMsg = null;
@@ -1988,6 +2198,9 @@
 
   function onPeekClick(e) {
     if (up(e.target, ".cw-sbar")) return;                            // (1.5.1) scrolling the text doesn't open the message
+    var offBtn = pick(e.target, "data-off");
+    if (offBtn) { hidePeek(); if (offBtn !== "x") { cwOff = offBtn === "1"; render(); } return; }
+    if (el("cw-peek").classList.contains("off")) return;              // only its buttons
     if (el("cw-peek").classList.contains("tsat")) { hidePeek(); if (!expanded) setExpanded(true); return; }
     if (pick(e.target, "data-pen")) { if (peekReplyOpen) closePeekReply(); else openPeekReply(); return; }
     if (pick(e.target, "data-peek-send")) return sendPeekReply();
@@ -2004,12 +2217,19 @@
       var s = el("cw-peek-state");
       if (s) { s.textContent = ok ? r + " sent" : plain(data.error || "Failed"); s.className = "cw-peek-foot" + (ok ? " sent" : " unread"); }
       if (!ok && btns) btns.style.display = "";
+      if (ok) answerFx(r);
       armPeekClose(ok ? 2000 : PEEK_MS);
     });
   }
 
   // next to the icon, on the side the card opens (the other side while the card is open)
+  var peekShown = false;
   function placePeek() {
+    placePeekAt();
+    if (fxNow) placeRings();
+    if (!peekShown) { peekShown = true; peekIn(); }
+  }
+  function placePeekAt() {
     var b = el("cw-bubble"), p = el("cw-peek");
     var bx = b.offsetLeft, by = b.offsetTop, bs = b.offsetWidth || 48, gap = 10 * scale;
     var pw = p.offsetWidth || 300, ph = p.offsetHeight || 100;
@@ -2749,7 +2969,8 @@
   // ------------------------------------------------------------ clock: UTC / sim time / local
   // 4th mode, only while Clearway has your TSAT (vIFF / VDGS): a countdown to the TSAT.
   // Yellow before the start-up window (TSAT -5 min), green inside it (to 0:00, then up to +5:59: the VDGS window ends at TSAT +6), red after.
-  var CLOCK_MODES = ["utc", "sim", "local", "tsat"];
+  // (1.6.0) "ctot" takes the TSAT's place once the flight is activated (or when there's a CTOT without a TSAT).
+  var CLOCK_MODES = ["utc", "sim", "local"];
   var clockMode = "utc";
   var lastTsatKey = "";
   var tsatAlertOn = false;
@@ -2769,12 +2990,13 @@
   // once the flight is activated (off blocks) the start-up window no longer matters: no TSAT clock, alert or ring,
   // and the clock goes back to your usual one (before, it kept counting up in red while you taxied)
   function tsatNow() { return state && reachable && state.tsat && state.tsat.tsat_ms && !state.tsat.activated ? state.tsat : null; }
-  function clockModes() { return tsatNow() ? CLOCK_MODES : CLOCK_MODES.slice(0, 3); }
+  function flightClock() { return tsatNow() ? "tsat" : ctotNow() ? "ctot" : ""; }     // your flight's clock, if any
+  function clockModes() { var m = flightClock(); return m ? CLOCK_MODES.concat(m) : CLOCK_MODES; }
   // a new or changed TSAT switches the clock to it; when it's gone the clock goes back to your usual one
   function checkTsat() {
-    var t = tsatNow(), key = t ? t.callsign + "/" + t.tsat_ms : "";
-    if (key && key !== lastTsatKey) clockMode = "tsat";
-    if (!t && clockMode === "tsat") { clockMode = load("CLEARWAY_CLOCK", "utc"); if (clockMode === "tsat") clockMode = "utc"; }
+    var t = tsatNow(), m = flightClock(), key = t ? t.callsign + "/" + t.tsat_ms : m ? state.tsat.callsign + "/ctot" + ctotNow() : "";
+    if (key && key !== lastTsatKey) clockMode = m;
+    if (clockModes().indexOf(clockMode) < 0) { clockMode = load("CLEARWAY_CLOCK", "utc"); if (CLOCK_MODES.indexOf(clockMode) < 0) clockMode = "utc"; }
     lastTsatKey = key;
     updateClock();
   }
@@ -2791,56 +3013,100 @@
   }
   // TSAT ring on the icon, once the start-up window alert is cleared and while the flight isn't activated (off
   // blocks): a yellow-green arc from 12 o'clock that retracts counterclockwise as the window (TSAT -5 to +6 min)
-  // runs out, then a full electric-orange ring once the window has expired
-  // Drawn on a canvas (MSFS ignores SVG dash patterns and draws SVG coarsely).
+  // runs out, then a full red ring, a little bolder on the outside, once the window has expired (1.6.0: was orange)
+  // Drawn on a canvas (MSFS ignores SVG dash patterns and draws SVG coarsely). (1.6.0) Each step is drawn on a new canvas
+  // that replaces the last one: MSFS doesn't always show a canvas again when it's repainted in place.
   var ringDrawn = "";
+  var PRE_WINDOW = 30 * 60000;
   function updateTsatRing() {
     var b = el("cw-bubble"), cv = el("cw-tring-cv"), t = tsatNow(), now = Date.now();
-    var on = !tsatAlertOn && t && !t.activated && now >= t.tsat_ms - 300000;
+    // before the window: a turquoise ring, full PRE_WINDOW ms ahead, that empties until the window opens
+    var opens = t ? t.tsat_ms - 300000 : 0, pre = !!t && now < opens;
+    var on = !tsatAlertOn && t && !t.activated && now >= opens - PRE_WINDOW;
     var late = on && now >= t.tsat_ms + 360000;
     b.classList.toggle("tsat-ring", !!on && !late);
     b.classList.toggle("tsat-late", !!late);
     if (!on) { ringDrawn = ""; return; }
-    var left = late ? 1 : Math.max(0, Math.min(1, (t.tsat_ms + 360000 - now) / 660000));
+    var left = late ? 1 : pre ? Math.min(1, (opens - now) / PRE_WINDOW) : Math.max(0, Math.min(1, (t.tsat_ms + 360000 - now) / 660000));
     // one canvas pixel per screen pixel, like the radar: MSFS shows a canvas at its own pixel size and ignores a CSS
     // size, so a larger (supersampled) canvas came out too big. The CSS size is set to match, in px.
-    var size = Math.round(b.offsetWidth || 48);        // the icon including its border
-    var key = size + (late ? "L" : "") + left.toFixed(4);
+    var icon = Math.round(b.offsetWidth || 48);        // the icon including its border
+    var key = icon + (late ? "L" : pre ? "P" : "") + left.toFixed(4);
     if (key === ringDrawn) return;
     ringDrawn = key;
-    if (cv.width !== size) {
-      cv.width = size; cv.height = size;
-      cv.style.width = size + "px"; cv.style.height = size + "px";
-      cv.style.left = cv.style.top = (-(size - (b.clientWidth || size)) / 2) + "px";   // over the border
-    }
-    var ctx = cv.getContext("2d"), c = size / 2, lw = size * 0.042, r = size * 0.475;
-    ctx.clearRect(0, 0, size, size);
+    var bold = Math.max(1, Math.round(scale)), size = icon + 2 * Math.max(bold, Math.ceil(icon * 0.055));   // room for the expired ring's extra width and the chevrons
+    var old = cv;
+    cv = document.createElement("canvas");
+    cv.id = old.id; cv.className = old.className;
+    cv.width = size; cv.height = size;
+    cv.style.width = size + "px"; cv.style.height = size + "px";
+    cv.style.left = cv.style.top = (-(size - (b.clientWidth || icon)) / 2) + "px";   // over the border
+    old.parentNode.insertBefore(cv, old.nextSibling);
+    old.id = "";
+    setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 80);   // no gap between the two
+    var ctx = cv.getContext("2d"), c = size / 2, lw = icon * 0.055, r = icon * 0.5 - lw / 2;
+    if (late) { r += bold / 2; lw += bold; }            // wider on the outside only
     ctx.lineWidth = lw;
-    if (!late) {                                   // faint track under the arc
-      ctx.strokeStyle = windowColor(left, 0.18);
-      ctx.beginPath(); ctx.arc(c, c, r, 0, 2 * Math.PI); ctx.stroke();
+    if (!late) {                                   // faint track under the arc (its own element, see the stylesheet)
+      var tr = el("cw-ttrack").style;
+      tr.width = tr.height = icon + "px";
+      tr.left = tr.top = (-(icon - (b.clientWidth || icon)) / 2) + "px";
+      tr.borderWidth = Math.max(1, Math.round(lw)) + "px";
+      tr.borderColor = pre ? "rgba(64, 224, 208, 0.18)" : windowColor(left, 0.18);
     }
     if (left <= 0) return;
     // from 12 o'clock clockwise for what's left: the end retracts counterclockwise towards 12 as time runs out, and its
-    // colour fades from mint green through yellow and orange to red; electric orange once the window has expired
-    ctx.strokeStyle = late ? "#ff7a00" : windowColor(left);
+    // colour fades from mint green through yellow and orange to red; solid red once the window has expired
+    ctx.strokeStyle = late ? "#ff3b3b" : pre ? "#40e0d0" : windowColor(left);
     ctx.lineCap = late ? "butt" : "round";
     ctx.beginPath(); ctx.arc(c, c, r, -Math.PI / 2, -Math.PI / 2 + 2 * Math.PI * left); ctx.stroke();
+    if (late) return;
+    ctx.lineWidth = lw * 0.7; ctx.lineJoin = "round";
+    for (var i = 0; i < 2; i++) {
+      var tip = -Math.PI / 2 + 2 * Math.PI * left + (1.7 + 1.75 * i) * lw / r, back = tip + 0.9 * lw / r, h = 0.95 * lw;
+      if (back > 1.5 * Math.PI - 1.2 * lw / r) break;          // nearly full: no room before 12 o'clock
+      ctx.globalAlpha = i ? 0.45 : 1;
+      ctx.beginPath();
+      ctx.moveTo(c + (r + h) * Math.cos(back), c + (r + h) * Math.sin(back));
+      ctx.lineTo(c + r * Math.cos(tip), c + r * Math.sin(tip));
+      ctx.lineTo(c + (r - h) * Math.cos(back), c + (r - h) * Math.sin(back));
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
   }
 
+  // how long until the start-up window opens, then until it closes
+  function tsatLines() {
+    var t = tsatNow();
+    if (!t) return "";
+    var gap = expanded ? "<br/>" : " ";          // the open card would cover the end of a long line
+    var now = Date.now(), opens = t.tsat_ms - 300000, ends = t.tsat_ms + 360000;
+    var span = function (ms) { var m = Math.ceil(ms / 60000); return m >= 60 ? Math.floor(m / 60) + " h " + pad2(m % 60) : m + " min"; };
+    return "<div class=\"cw-bub-tsat" + (now < opens ? "" : now < ends ? " go" : " late") + "\">" + (t.suggested ? "TOBT " : "TSAT ") + esc(t.tsat) + "z<br/>" +
+      (now < opens ? "opens in" + gap + span(opens - now) : now < ends ? "closes in" + gap + span(ends - now) : "window over") + "</div>";
+  }
+  function underIcon() {
+    var ct = ctotText(), bcs = el("cw-bub-cs"), under = esc(myCallsign()) + tsatLines() + (ct ? "<div class=\"cw-bub-ctot\">" + ct + "</div>" : "");
+    if (bcs.getAttribute("data-t") !== under) { bcs.setAttribute("data-t", under); bcs.innerHTML = under; }
+    bcs.classList.toggle("hidden", !under);
+  }
   function updateClock() {
     updateTsatRing();
+    underIcon();
+    checkCtot();
     if (expanded) updateRadioBtn();          // the header radio icon (its amber "new text" glow ends after 4 s)
     var text, d = new Date(), extra = "", c = el("cw-clock"), t = tsatNow();
-    if (clockMode === "tsat" && !t) clockMode = "utc";
+    if (clockModes().indexOf(clockMode) < 0) clockMode = "utc";
     var win = fmtHm(t ? t.tsat_ms - 300000 : 0) + "-" + fmtHm(t ? t.tsat_ms + 360000 : 0) + "z";
-    c.title = !t ? "" : t.suggested
+    c.title = !t ? (ctotNow() ? "Calculated take-off time " + ctotNow() + "z  - click for other clocks" : "") : t.suggested
       ? "Suggested start-up window " + win + " from your TOBT " + t.tobt + "z (no CDM controller online, so no TSAT)  - click for other clocks"
       : "TSAT " + t.tsat + "z (start-up window " + win + ")" +
         (t.tobt ? "  TOBT " + t.tobt : "") + (t.ttot ? "  TTOT " + t.ttot : "") + (t.ctot ? "  CTOT " + t.ctot : "") + "  - click for other clocks";
     if (clockMode === "tsat") {
       var r = tsatText(t);
       text = r.text; extra = " " + r.cls;
+    } else if (clockMode === "ctot") {
+      text = "CTOT " + ctotNow() + "z";
     } else if (clockMode === "utc") {
       text = pad2(d.getUTCHours()) + ":" + pad2(d.getUTCMinutes()) + ":" + pad2(d.getUTCSeconds()) + "z";
     } else if (clockMode === "local") {
@@ -3247,11 +3513,11 @@
     el("cw-pause").title = paused ? "Notifications muted: click to turn them back on" : "Mute panel notifications";
     el("cw-pause").addEventListener("click", function () { setPaused(!paused); });
     clockMode = load("CLEARWAY_CLOCK", "utc");
-    if (CLOCK_MODES.indexOf(clockMode) < 0 || clockMode === "tsat") clockMode = "utc";
+    if (CLOCK_MODES.indexOf(clockMode) < 0) clockMode = "utc";
     el("cw-clock").addEventListener("click", function () {
       var modes = clockModes();
       clockMode = modes[(modes.indexOf(clockMode) + 1) % modes.length];
-      if (clockMode !== "tsat") save("CLEARWAY_CLOCK", clockMode);   // the TSAT clock comes back by itself
+      if (CLOCK_MODES.indexOf(clockMode) >= 0) save("CLEARWAY_CLOCK", clockMode);   // the TSAT / CTOT clock comes back by itself
       tsatSeen();
       updateClock();
     });
@@ -3440,7 +3706,7 @@
     el("cw-list").addEventListener("click", function (e) {
       var t = e.target, H = "cw-hint";
       var r = pick(t, "data-reply");
-      if (r) return act("reply", { id: +pick(t, "data-id"), text: r }, r + " sent", H);
+      if (r) return act("reply", { id: +pick(t, "data-id"), text: r }, r + " sent", H, function (ok) { if (ok) answerFx(r); });
       var a = pick(t, "data-ack");
       if (a) return act("ack", { id: +a }, null);
       var d = pick(t, "data-del");
@@ -3462,14 +3728,10 @@
     wireInput(ta, null);
     ta.addEventListener("input", function () {
       notesDirty = true;
+      if (!reachable) notesTypedAway = true;
       el("cw-notes-state").textContent = "Saving...";
       clearTimeout(notesTimer);
-      notesTimer = setTimeout(function () {
-        act("notes", { text: ta.value }, null, null, function (ok) {
-          notesDirty = !ok;
-          el("cw-notes-state").textContent = ok ? "Saved" : "Not saved (is Clearway running?)";
-        });
-      }, 700);
+      notesTimer = setTimeout(saveNotes, 700);
     });
 
     wireSelcal();

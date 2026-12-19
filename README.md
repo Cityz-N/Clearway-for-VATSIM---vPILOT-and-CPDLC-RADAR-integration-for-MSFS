@@ -21,12 +21,12 @@ A small Windows companion app feeds an in-game MSFS toolbar panel (a floating ic
 | | |
 |---|---|
 | **vPilot** | Frequency and private chats, nearby ATC and ATIS, connect or observe, transponder, dot commands. Warns when your flight plan isn't filed |
-| **TSAT clock** (MSFS panel) | After you submit your TOBT at vats.im/vdgs, the panel clock counts down to your start-up window (yellow, green inside the window, red when late) |
+| **TSAT clock** (MSFS panel) | After you submit your TOBT at vats.im/vdgs, the panel clock counts down to your start-up window (yellow, green inside the window, red when late), and a ring around the icon empties until it opens, then until it closes. If you get a CTOT, or it changes, the peek tells you; it also shows under the icon and on the clock after start-up |
 | **CPDLC** (Hoppie) | Logon, departure and oceanic clearances, requests, one-tap WILCO / UNABLE, automatic ADS-C |
 | **SELCAL** | Codes no one on VATSIM is using, SimBrief import, check any code |
 | **Radar** (MSFS panel) | Live VATSIM traffic, controllers and sectors, airport info. Detach it into its own window |
 
-**Also:** right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad · METAR, TAF and ATIS · Dark, Black, Light or your own colours, with an optional glass look · runs as a small tray app
+**Also:** right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad (erased when Clearway closes) · METAR, TAF and ATIS · Dark, Black, Light or your own colours (one or two), with an optional glass look · can start with MSFS 2020 · runs as a small tray app
 
 ## How it works
 
@@ -90,7 +90,7 @@ Click the Clearway icon in the toolbar. A small round icon appears:
 - **click** it to open or collapse the card (tabs: vPilot, CPDLC, SELCAL, Radar)
 - **drag** it anywhere on screen (the position is remembered)
 - **right click** it to peek at the latest unread message (vPilot first) and answer it; with nothing unread, it marks the latest message unread again
-- it turns **solid** when a message arrives (cyan for vPilot, amber for CPDLC) until you read it; the speaker button in the card mutes this
+- it turns **solid** when a message arrives (cyan for vPilot, amber for CPDLC, lavender for SELCAL) until you read it; the speaker button in the card mutes this
 
 The panel is a transparent full-screen layer, and only the icon and card catch the mouse. It's designed for 16:9 screens (1080p, 1440p, 4K) and works in MSFS 2020 and 2024.
 

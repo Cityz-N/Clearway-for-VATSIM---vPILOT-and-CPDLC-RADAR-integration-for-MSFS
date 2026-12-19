@@ -12,7 +12,7 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from . import vatsim
+from . import __version__, vatsim
 from .config import Config
 from .hoppie import HoppieClient, HoppieError, Incoming, build_cpdlc, parse_cpdlc
 from .tags import classify
@@ -94,7 +94,11 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
         self._client: HoppieClient | None = None
         self._stop = threading.Event()
         self._wake = threading.Event()
+        self.auto_quit = False                  # (1.6.0) quitting because vPilot closed (see end_notes)
+        self._notes_ended = False
         self.notes = self._load_notes()
+        self.update_info: dict | None = None    # (1.6.0) a newer release on GitHub (updates.py)
+        self.sim_start = {"available": False, "on": False}   # (1.6.0) started by MSFS 2020 (simstart.py)
         threading.Thread(target=self._adsc_loop, daemon=True).start()
 
     # ------------------------------------------------------------ helpers
@@ -675,8 +679,42 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
         from .config import data_dir
         return data_dir() / "notes.txt"
 
+    # (1.6.0) The notepad is for one flight: erased every time Clearway closes. Two exceptions, where it's still the
+    # same flight: after a crash the text is simply still there, and when Clearway quit because vPilot closed (it may
+    # have crashed or been restarted), the text comes back if Clearway starts again within 15 minutes.
+    NOTES_KEEP = 15 * 60
+
+    def _notes_mark(self):
+        return self._notes_path().with_name("notes-kept-at.txt")
+
+    def end_notes(self) -> None:
+        """Clearway is closing normally."""
+        with self.lock:
+            if self._notes_ended:
+                return
+            self._notes_ended = True
+            keep = self.auto_quit and bool(self.notes.strip())
+            self.notes = ""
+        try:
+            if keep:
+                self._notes_mark().write_text(str(int(time.time())), encoding="utf-8")
+            else:
+                self._notes_path().unlink(missing_ok=True)
+                self._notes_mark().unlink(missing_ok=True)
+        except OSError as exc:
+            log.warning("Couldn't erase the notes: %s", exc)
+
     def _load_notes(self) -> str:
         try:
+            mark = self._notes_mark()
+            if mark.exists():                  # the last close was an automatic one
+                try:
+                    age = time.time() - int(mark.read_text(encoding="utf-8").strip())
+                except ValueError:
+                    age = self.NOTES_KEEP + 1
+                if not 0 <= age <= self.NOTES_KEEP:
+                    self._notes_path().unlink(missing_ok=True)
+                mark.unlink(missing_ok=True)
             return self._notes_path().read_text(encoding="utf-8")
         except OSError:
             return ""
@@ -684,6 +722,8 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
     def save_notes(self, text: str) -> None:
         text = str(text)[:50_000]
         with self.lock:
+            if self._notes_ended:              # closing: nothing is saved back
+                return
             self.notes = text
             self._bump()
         try:
@@ -741,6 +781,9 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
                 "trash": [{k: m.get(k) for k in ("id", "ts", "dir", "kind", "station", "text")}
                           for m in reversed(self.trash) if m["dir"] != "sys"],
                 "settings": self.cfg.public(),
+                "app_version": __version__,
+                "update": self.update_info,        # (1.6.0) {version, url} when a newer release is out
+                "sim_start": self.sim_start,
                 "base_url": self.base_url,
                 "name_url": self.name_url,
                 "vpilot": {**self.vpilot_snapshot(), "fp_status": self.fp_status},

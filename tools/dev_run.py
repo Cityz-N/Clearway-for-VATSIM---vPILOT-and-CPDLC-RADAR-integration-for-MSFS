@@ -22,6 +22,11 @@ os.environ.setdefault("CLEARWAY_VIFF_URL", "http://127.0.0.1:8792")
 # "quit when vPilot closes" watches a process name nobody runs, so the test Clearway never follows the real vPilot
 os.environ.setdefault("CLEARWAY_VPILOT_EXE", "no-such-vpilot-dev-run.exe")
 
+# (1.6.0) "Start with MSFS 2020" edits a made-up exe.xml in .dev-data/sim, never the real one; no update check on GitHub
+(DATA / "sim").mkdir(exist_ok=True)
+os.environ.setdefault("CLEARWAY_SIM_DIR", str(DATA / "sim"))
+os.environ.setdefault("CLEARWAY_UPDATE_URL", "")
+
 cfg_file = DATA / "config.json"
 cfg = json.loads(cfg_file.read_text()) if cfg_file.exists() else {}
 cfg.update({

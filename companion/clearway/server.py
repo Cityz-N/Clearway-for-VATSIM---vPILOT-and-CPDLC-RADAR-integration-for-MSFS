@@ -15,6 +15,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from . import simstart, updates
 from .keyhook import KeyCapture
 from .radar import Radar
 from .session import Session
@@ -309,6 +310,19 @@ class Handler(BaseHTTPRequestHandler):
                     data.pop("hoppie_logon", None)   # empty field = keep the saved code
                 s.cfg.update(data)
                 s._bump()
+                if data.get("update_check"):         # (1.6.0) just switched on: look now
+                    updates.start(s)
+                elif "update_check" in data:
+                    s.update_info = None
+                    s._bump()
+            elif action == "sim_start":             # (1.6.0) start with MSFS 2020: changes a file on this PC
+                if not self._is_local():
+                    return self._json({"error": "only available on this PC"}, 403)
+                try:
+                    simstart.set_enabled(bool(body.get("on")))
+                finally:
+                    s.sim_start = simstart.status()
+                    s._bump()
             elif action == "panel_reset":           # (1.5.0) Settings: put the panel's icon and windows back in view
                 s.panel_reset = int(time.time() * 1000)
                 s._bump()

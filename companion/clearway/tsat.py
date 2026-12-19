@@ -6,9 +6,9 @@ the public vIFF API so the panel clock can count down to the start-up window. Re
 Kept light on the community server:
 - only while vPilot is connected (not as an observer), your flight is in the VATSIM data with a departure
   airport, and you're on the ground;
-- one request for your departure airport every 2.5 minutes until a TSAT appears and the flight is activated
-  (off blocks);
-- then nothing more, unless the flight has a CTOT (checked once a minute, CTOTs move);
+- one request for your departure airport every 60 seconds, also after the flight is activated (off blocks): a CTOT
+  can still come while you taxi;
+- every 30 seconds while the flight has a CTOT (they can move often);
 - it stops after take-off. Only your own flight is kept; everyone else's data is dropped at once.
 It needs your VATSIM CID (Settings): the User-Agent is just that CID, so the vIFF operators can see who asks.
 """
@@ -26,10 +26,10 @@ import urllib.request
 log = logging.getLogger("clearway.tsat")
 
 VIFF_URL = os.environ.get("CLEARWAY_VIFF_URL", "https://api.viffsys.com").rstrip("/")
-WAIT_FOR_TSAT = 150        # seconds between checks until a TSAT is set and the flight is activated (2:30)
-WITH_CTOT = 60             # seconds between checks while the flight has a CTOT
+WAIT_FOR_TSAT = 60         # seconds between checks without a CTOT (1.6.0: was 2:30)
+WITH_CTOT = 30             # seconds between checks while the flight has a CTOT (1.6.0: was 60)
 AIRBORNE_GS = 50           # kt: above this you've left the ground
-LOOP = 10                  # seconds between looks at the conditions (no request)
+LOOP = 5                   # seconds between looks at the conditions (no request)
 
 
 def _hhmm(value) -> str:
@@ -58,7 +58,7 @@ class TsatMixin:
         self.tsat_error = ""
         self._tsat_key: tuple | None = None    # (callsign, departure) being followed
         self._tsat_next = 0.0                  # when the next request may go out (0 = now)
-        self._tsat_done = False                # TSAT found without a CTOT: no more requests for this flight
+        self._tsat_done = False                # the flight took off: no more requests for it
         threading.Thread(target=self._tsat_loop, daemon=True, name="tsat").start()
 
     def _tsat_clear(self) -> None:
@@ -137,11 +137,16 @@ class TsatMixin:
                 # suggested one around your TOBT (what the VDGS page shows without ATC)
                 tsat, tsat_ms, suggested = tobt, _hhmm_to_ms(tobt, now), True
             if mine.get("atot"):
-                return self._tsat_clear()      # already took off
+                with self.lock:                # already took off: nothing more to ask for this flight
+                    self._tsat_done = True
+                    if self.tsat is not None:
+                        self.tsat = None
+                        self._bump()
+                return
             # "activated": the network has your flight as started (ATFCM status ATC_ACTIV, set with the off-block
             # time). Until then the panel icon keeps a faint yellow-green ring after the start-up window opened
             activated = str(mine.get("atfcmStatus") or "") == "ATC_ACTIV" or bool(mine.get("aobt"))
-            if tsat_ms:
+            if tsat_ms or ctot:                # (1.6.0) a CTOT can come without any TSAT or TOBT: kept too
                 info = {
                     "callsign": cs, "airport": dep,
                     "tobt": tobt, "tsat": tsat, "suggested": suggested,
@@ -151,9 +156,7 @@ class TsatMixin:
                 }
                 if ctot:
                     self._tsat_next = now + WITH_CTOT
-                elif activated:
-                    self._tsat_done = True     # TSAT known and the flight is active: nothing more to learn
-                # else: keep checking every 2:30, for activation (and a real TSAT when it was only suggested)
+                # else: every minute, for activation, a real TSAT when it was only suggested, and a late CTOT
         with self.lock:
             self.tsat_error = ""
             if info != self.tsat:

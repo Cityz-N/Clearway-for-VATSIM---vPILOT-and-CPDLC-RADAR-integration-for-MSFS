@@ -1,5 +1,24 @@
 # Changelog
 
+## 1.6.0
+
+- MSFS panel: the icon **moves when a message arrives**, differently for each kind: a soft bounce for a private message, a double pulse when your callsign is mentioned, amber rings for CPDLC, flashes for SELCAL, cyan rings for 5 seconds for "contact me", and a green sweep when you answer WILCO, ROGER or AFFIRM. The peek slides in. It can be switched off (Settings > Options > Animations)
+- MSFS panel, TSAT: a **turquoise ring** empties around the icon during the 30 minutes before your start-up window opens, and hovering the icon shows your TSAT and the time left ("opens in 12 min", then "closes in 8 min"). Two small chevrons show which way the rings empty
+- MSFS panel: **SELCAL has its own colour**, lavender, and its own number at the icon's bottom right (it was counted with the vPilot messages)
+- MSFS panel: the peek opens by itself when your **CTOT** is new, changed (with the previous time) or cancelled
+- MSFS panel: your **CTOT**, as a plain time ("CTOT 1432z"), under your callsign when you hover the icon, in the peek, and as the panel's clock once your flight is activated (it takes the TSAT's place). A CTOT without a TSAT or TOBT now shows too. CTOTs are checked every 30 seconds, and one given after off blocks shows as well
+- MSFS panel, TSAT ring: drawn at full strength (it was faint), and once the start-up window has expired it's a full **red** ring, a little bolder than before
+- TSAT: checked every 60 seconds until your flight is activated (it was every 2 minutes 30)
+- vPilot connect form: the callsign and the aircraft type now come from the same flight: your VATSIM flight plan, else your SimBrief plan, else your last connection. What you type yourself is never changed
+- Themes: **two-colour background** (Settings > Options > Colours): a second colour, the direction and the width of the blend. On the card, the peek, the icon, the notepad and the Clearway page; works with the Glass look and Transparency
+- Themes: the icon has its own transparency, plus a second slider for when nothing is waiting. Messages and alerts always show in full
+- MSFS panel: **Regular text** option: no bold text (Settings > Options)
+- **Start Clearway with MSFS 2020** (Settings, on the PC, off by default): adds Clearway to the sim's own list of programs to start (exe.xml). The other programs in it aren't touched, and a backup is kept next to it. MSFS 2024 isn't covered
+- MSFS panel: when Clearway isn't running, a right click on the icon offers to **turn off Clearway**: the icon fades and stops showing red, until Clearway starts or until the next sim start
+- The **notepad is erased every time Clearway closes**. Two exceptions: after a crash, and when Clearway quit because vPilot closed and starts again within 15 minutes
+- Settings tells you when a **new version** is out, with a link. Clearway asks GitHub once when it starts; nothing is downloaded and nothing about you is sent. Can be switched off
+- Radar: the range rings button shows range arcs, like a navigation display
+
 ## 1.5.35
 
 - MSFS panel, vPilot: **delete messages**, like in the CPDLC tab: × after a message's time. Deleted messages can be shown and restored from the end of the chat ("N deleted · Show") until Clearway quits

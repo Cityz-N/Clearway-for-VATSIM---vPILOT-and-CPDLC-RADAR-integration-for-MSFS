@@ -550,6 +550,11 @@ input.dim { opacity: .4; }
 .te-mut { font-size: 11px; }
 .te-ico { position: absolute; right: 12px; top: 50%; margin-top: -19px; width: 38px; height: 38px; border-radius: 50%; box-sizing: border-box; border: 2px solid; display: flex; align-items: center; justify-content: center; }
 .te-ico svg { width: 19px; height: 19px; }
+/* (1.6.0) a theme's two-colour background, behind the whole page */
+body::before { content: ""; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; pointer-events: none; background-image: var(--page-grad, none); }
+.te-alpha span { flex: 0 0 9.5em; }
+.upd { margin: 0 0 12px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft); font-size: 14px; }
+.upd a { color: var(--accent); font-weight: 600; white-space: nowrap; }
 .te-warn { font-size: 12.5px; color: var(--rose); margin-bottom: 6px; }
 .te-map.off { opacity: .45; pointer-events: none; }
 .te-reset { margin-top: 4px; }
