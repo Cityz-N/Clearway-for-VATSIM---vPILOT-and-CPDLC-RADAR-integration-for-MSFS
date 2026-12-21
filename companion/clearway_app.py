@@ -17,18 +17,21 @@ import webbrowser
 from clearway import __version__, simstart, updates
 from clearway.config import Config, data_dir
 from clearway.server import lan_ip, make_server, pc_name_url, web_root
-from clearway.procs import claim_single_instance, process_path
+from clearway.procs import claim_single_instance, process_path, process_running
 from clearway.session import Session
 
 VPILOT_EXE = os.environ.get("CLEARWAY_VPILOT_EXE", "vPilot.exe")
+SIM_EXES = os.environ.get("CLEARWAY_SIM_EXES", "FlightSimulator.exe;FlightSimulator2024.exe").split(";")   # MSFS 2020, 2024
 
 
-def watch_vpilot(cfg: Config, session: Session, on_quit) -> None:
+def watch_programs(cfg: Config, session: Session, on_quit) -> None:
     """Quit Clearway when vPilot closes (setting "quit_with_vpilot"), but only once vPilot has been seen running
     in this session: Clearway on its own (CPDLC only) keeps running. Checked every 5 s, closed for 10 s.
+    (1.6.2) The same for MSFS 2020 / 2024 (setting "quit_with_sim").
     Also tells the panel whether vPilot is open (its start button) and remembers where vPilot is installed."""
     log = logging.getLogger("clearway")
     seen, missing = False, 0
+    sim_seen, sim_missing = False, 0
     wake = session.vpilot_proc_wake
     while True:
         wake.wait(5)
@@ -38,6 +41,15 @@ def watch_vpilot(cfg: Config, session: Session, on_quit) -> None:
             return                                  # can't check processes here
         running = path is not None
         session.set_vpilot_running(running)
+        if any(process_running(exe) for exe in SIM_EXES):
+            sim_seen, sim_missing = True, 0
+        else:
+            sim_missing += 1
+            if sim_seen and sim_missing >= 2 and cfg.get("quit_with_sim"):
+                log.info("MSFS closed: Clearway quits too")
+                session.auto_quit = True            # the notes stay for 15 minutes, like when vPilot closes
+                on_quit()
+                return
         if running:
             if path and path != cfg.get("vpilot_path"):
                 cfg.values["vpilot_path"] = path    # so the panel can start vPilot next time
@@ -122,7 +134,7 @@ def main() -> None:
     use_tray = os.name == "nt" and "--console" not in sys.argv
     if not use_tray:
         print(f"\n  Clearway {__version__} - open {local_url}\n  Keep this window open while you fly. Ctrl+C to quit.\n")
-        threading.Thread(target=watch_vpilot, args=(cfg, session, server.shutdown), daemon=True, name="vpilot-watch").start()
+        threading.Thread(target=watch_programs, args=(cfg, session, server.shutdown), daemon=True, name="program-watch").start()
         try:
             server.serve_forever()
         except KeyboardInterrupt:
@@ -169,7 +181,7 @@ def main() -> None:
 
     icon = str(web_root() / "clearway.ico")
     tray = TrayIcon(icon, tooltip, menu, open_page, on_windows_end=session.end_notes)
-    threading.Thread(target=watch_vpilot, args=(cfg, session, quit_app), daemon=True, name="vpilot-watch").start()
+    threading.Thread(target=watch_programs, args=(cfg, session, quit_app), daemon=True, name="program-watch").start()
     try:
         tray.run(balloon=None if first_run else "Clearway is running. Double-click this icon to open it.")
     except Exception:

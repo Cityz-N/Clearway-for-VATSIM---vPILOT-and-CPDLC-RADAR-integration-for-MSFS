@@ -41,6 +41,7 @@ DEFAULTS = {
     # config.json drops them the next time it's saved
     "panel_animations": True,         # icon animations and the sliding peek
     "panel_airline": True,            # (1.6.1) the airline's symbol on the MSFS icon instead of the bubble (airlines.py)
+    "panel_size": 100,                # (1.6.2) size of the MSFS panel in % (70-150)
     "panel_regular": False,           # (1.6.0) regular text in the MSFS panel instead of bold
     "update_check": True,             # (1.6.0) look for a newer release on GitHub at start (updates.py)
     "panel_glass": False,             # (1.5.3) the MSFS panel's "Glass" look (shine, rim, glass pills on the active tab/chat)
@@ -61,6 +62,7 @@ DEFAULTS = {
     "vpilot_selcal_now": "",          # (1.6.1) "CALLSIGN AB-CD": the SELCAL this VATSIM connection was made with ("" = none)
     "vpilot_observer": False,         # last "connect as observer" choice
     "quit_with_vpilot": True,         # quit Clearway when vPilot closes (only if vPilot ran during this session)
+    "quit_with_sim": False,           # (1.6.2) quit Clearway when MSFS closes (only if MSFS ran during this session)
     # MSFS panel: while a panel text field has the cursor, Clearway holds back key presses from
     # MSFS and other programs (ChasePlane...) and types them into the panel itself
     "panel_capture_keys": True,
@@ -166,12 +168,17 @@ class Config:
             "panel_animations": bool, "panel_airline": bool, "panel_regular": bool, "update_check": bool,
             "vpilot_auto_connect": bool, "vpilot_all_frequency": bool,
             "vpilot_callsign": str, "vpilot_type": str, "vpilot_selcal": str, "vpilot_selcal_now": str, "vpilot_observer": bool,
-            "panel_capture_keys": bool, "simbrief_user": str, "vdgs_tsat": bool, "quit_with_vpilot": bool,
+            "panel_capture_keys": bool, "simbrief_user": str, "vdgs_tsat": bool, "quit_with_vpilot": bool, "quit_with_sim": bool,
         }
         if isinstance(data.get("radar_rings"), list):        # (1.5.0) radar range rings, validated by radar.py
             self.values["radar_rings"] = data["radar_rings"][:5]
         if isinstance(data.get("theme_colors"), dict):       # (1.5.0) theme editor: one theme's colours, or reset
             self.values["theme_colors"] = _merge_theme_colors(self.values.get("theme_colors") or {}, data["theme_colors"])
+        if "panel_size" in data:
+            try:
+                self.values["panel_size"] = max(70, min(150, int(data["panel_size"])))
+            except (TypeError, ValueError, OverflowError):
+                pass
         if "map_colored" in data:
             self.values["map_colored"] = bool(data["map_colored"])
         for key, kind in editable.items():
@@ -204,12 +211,14 @@ class Config:
             "panel_glass": bool(self.values.get("panel_glass", False)),
             "panel_animations": bool(self.values.get("panel_animations", True)),
             "panel_airline": bool(self.values.get("panel_airline", True)),
+            "panel_size": self.values.get("panel_size", 100),
             "panel_regular": bool(self.values.get("panel_regular", False)),
             "update_check": bool(self.values.get("update_check", True)),
             "vpilot_auto_connect": self.values.get("vpilot_auto_connect", True),
             "vpilot_all_frequency": self.values.get("vpilot_all_frequency", False),
             "vdgs_tsat": self.values.get("vdgs_tsat", True),
             "quit_with_vpilot": self.values.get("quit_with_vpilot", True),
+            "quit_with_sim": bool(self.values.get("quit_with_sim", False)),
             "panel_capture_keys": self.values.get("panel_capture_keys", True),
             "port": self.values.get("port"),
         }

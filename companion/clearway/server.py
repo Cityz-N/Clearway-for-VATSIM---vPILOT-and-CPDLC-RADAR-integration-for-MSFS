@@ -325,11 +325,11 @@ class Handler(BaseHTTPRequestHandler):
                 elif "update_check" in data:
                     s.update_info = None
                     s._bump()
-            elif action == "sim_start":             # (1.6.0) start with MSFS 2020: changes a file on this PC
+            elif action == "sim_start":             # (1.6.0) start with MSFS 2020 / 2024: changes a file on this PC
                 if not self._is_local():
                     return self._json({"error": "only available on this PC"}, 403)
                 try:
-                    simstart.set_enabled(bool(body.get("on")))
+                    simstart.set_enabled(bool(body.get("on")), str(body.get("sim") or "2020"))
                 finally:
                     s.sim_start = simstart.status()
                     s._bump()

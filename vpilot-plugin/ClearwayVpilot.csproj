@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <!-- Clearway plugin for vPilot. vPilot runs on .NET Framework 4.7.2.
        Build:  dotnet build -c Release   (needs vPilot installed; set VpilotDir if it isn't in C:\vPilot) -->
@@ -12,6 +12,8 @@
     <Product>Clearway vPilot plugin</Product>
     <Copyright>Clearway contributors, MIT License</Copyright>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- no debug info: it would put the build folder's path in the DLL -->
+    <DebugType>none</DebugType>
     <VpilotDir Condition="'$(VpilotDir)' == ''">C:\vPilot</VpilotDir>
   </PropertyGroup>
 

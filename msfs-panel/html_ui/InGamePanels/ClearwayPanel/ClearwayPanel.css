@@ -1284,3 +1284,13 @@ canvas.cw-tring { pointer-events: none; }
 /* under the icon: the TSAT and how long until its window opens (turquoise), closes (green), or that it's over (red) */
 .cw-bub-tsat { margin-top: 0.1em; font-size: 0.88em; color: #40e0d0; white-space: nowrap; }
 .cw-bub-tsat.go { color: #86efac; } .cw-bub-tsat.late { color: #ff8a8a; }
+
+/* ================= 1.6.2 ================= */
+/* 1080p (panel text under 15 px): the smallest labels were 8 or 9 px high; at least about 10 px now */
+#cw-root.small-px .cw-atc-acts, #cw-root.small-px .cw-sc-label, #cw-root.small-px .cw-sc-feed, #cw-root.small-px .cw-sc-check-res .cw-sc-used,
+#cw-root.small-px .cw-vp-sb, #cw-root.small-px .cw-sc-who span, #cw-root.small-px .cw-sc-rcodes i, #cw-root.small-px .cw-vp-sc-st { font-size: 0.8em; }
+#cw-root.small-px .rq-f label { font-size: 0.74em; }
+#cw-root.small-px .cw-atc-f { font-size: 0.77em; }
+#cw-root.small-px .cw-sc-ofp-tag, #cw-root.small-px .cw-sc-ofp-code .cw-sc-used, #cw-root.small-px .cw-sc-ofp-code .cw-mini { font-size: 0.88em; }
+#cw-root.small-px .cw-chip-tab .cw-tdot, #cw-root.small-px .cw-atc-n { font-size: 0.95em; }
+#cw-root.small-px .cw-tab .cw-tdot { font-size: 0.8em; }

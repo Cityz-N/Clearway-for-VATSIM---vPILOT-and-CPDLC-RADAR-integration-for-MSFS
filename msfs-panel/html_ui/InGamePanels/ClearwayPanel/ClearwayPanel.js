@@ -232,6 +232,7 @@
   function applyTheme() {
     var st = state && state.settings, root = el("cw-root");
     if (!st) return;
+    applyPanelSize();
     root.classList.toggle("regular", !!st.panel_regular);        // (1.6.0) regular text instead of bold
     var t = st.theme === "light" || st.theme === "black" || st.theme === "custom" ? st.theme : "dark";
     var edits = (st.theme_colors || {})[t], on = !emergency && (t === "custom" || (edits && Object.keys(edits).length > 0));
@@ -1730,10 +1731,23 @@
   }
 
   // ------------------------------------------------------------ layout: icon + card
-  var scale = 1;
+  // (1.6.2) whole pixels only: a text size like 16.67 px (1440p) or a card placed between two pixels looked soft, and
+  // only 4K came out whole. EM: the panel's text size in px; panelSize: Settings > Panel size (70-150 %), remembered
+  // here so the panel starts at the right size
+  var scale = 1, EM = 13, panelSize = +load("CLEARWAY_SIZE", 100) || 100;
+  function applyPanelSize() {
+    var v = Math.max(70, Math.min(150, +(state && state.settings && state.settings.panel_size) || 100));
+    if (v === panelSize) return;
+    panelSize = v;
+    save("CLEARWAY_SIZE", v);
+    applyScale();
+    if (notesDetached) placeNotesWindow(load("CLEARWAY_NOTES_WIN", null));
+  }
   function applyScale() {
     scale = (window.innerHeight || 1080) / 1080;
-    el("cw-root").style.fontSize = (12.5 * scale) + "px";
+    EM = Math.max(8, Math.round(12.5 * scale * panelSize / 100));
+    el("cw-root").style.fontSize = EM + "px";
+    el("cw-root").classList.toggle("small-px", EM < 15);     // 1080p: the smallest labels a little bigger (stylesheet)
     var pos = load("CLEARWAY_POS", null) || { x: 0.03, y: 0.25 };
     placeBubble(pos.x * window.innerWidth, pos.y * window.innerHeight, false);
     if (radarDetached) placeRadarWindow(load("CLEARWAY_RADAR_WIN", null));
@@ -1758,8 +1772,8 @@
   }
   function placeBubble(x, y, persist) {
     var b = el("cw-bubble"), size = b.offsetWidth || 48;
-    x = Math.max(4, Math.min(window.innerWidth - size - 4, x));
-    y = Math.max(4, Math.min(window.innerHeight - size - 4, y));
+    x = Math.round(Math.max(4, Math.min(window.innerWidth - size - 4, x)));
+    y = Math.round(Math.max(4, Math.min(window.innerHeight - size - 4, y)));
     b.style.left = x + "px";
     b.style.top = y + "px";
     if (persist) save("CLEARWAY_POS", { x: x / window.innerWidth, y: y / window.innerHeight });
@@ -1869,14 +1883,14 @@
     sizeCard();
     var b = el("cw-bubble"), c = el("cw-card");
     var bx = b.offsetLeft, by = b.offsetTop, bs = b.offsetWidth || 48;
-    var cw = c.offsetWidth || 350, ch = c.offsetHeight || 300, gap = 10 * scale;
+    var cw = c.offsetWidth || 350, ch = c.offsetHeight || 300, gap = Math.round(10 * scale);
     var d = cardDirection();
     var x = d.right ? bx + bs + gap : bx - cw - gap;
     var y = d.down ? by : by + bs - ch;            // upwards: bottom of the card level with the icon
     x = Math.max(4, Math.min(window.innerWidth - cw - 4, x));
     y = Math.max(4, Math.min(window.innerHeight - ch - 4, y));
-    c.style.left = x + "px";
-    c.style.top = y + "px";
+    c.style.left = Math.round(x) + "px";
+    c.style.top = Math.round(y) + "px";
     placedKey = layoutKey();
     if (peekMsg) placePeek();
   }
@@ -2316,7 +2330,7 @@
   }
   function placePeekAt() {
     var b = el("cw-bubble"), p = el("cw-peek");
-    var bx = b.offsetLeft, by = b.offsetTop, bs = b.offsetWidth || 48, gap = 10 * scale;
+    var bx = b.offsetLeft, by = b.offsetTop, bs = b.offsetWidth || 48, gap = Math.round(10 * scale);
     var pw = p.offsetWidth || 300, ph = p.offsetHeight || 100;
     var d = cardDirection(), right = d.right;
     if (expanded) {                       // other side if there is room, else briefly over the card
@@ -2340,8 +2354,8 @@
         if (fits(spots[i][0], spots[i][1]) && !hits(spots[i][0], spots[i][1])) { x = spots[i][0]; y = spots[i][1]; break; }
       }
     }
-    p.style.left = clampX(x) + "px";
-    p.style.top = clampY(y) + "px";
+    p.style.left = Math.round(clampX(x)) + "px";
+    p.style.top = Math.round(clampY(y)) + "px";
   }
 
   // clicking the peek opens the card on that message
@@ -2395,6 +2409,7 @@
       var w = el("cw-radar-win"), em = parseFloat(window.getComputedStyle(w).fontSize) || 14;
       var ww = (radarBig ? 53.2 : 25.8) * em, wh = (radarBig ? 26.9 : CARD_MAX * 0.8) * em;
       ww = Math.min(window.innerWidth - 8, ww); wh = Math.min(window.innerHeight - 8, wh);
+      ww = Math.round(ww); wh = Math.round(wh);
       w.style.width = ww + "px"; w.style.height = wh + "px";
       w.style.left = Math.max(4, Math.min(window.innerWidth - ww - 4, w.offsetLeft)) + "px";
       w.style.top = Math.max(4, Math.min(window.innerHeight - wh - 4, w.offsetTop)) + "px";
@@ -2436,9 +2451,9 @@
   function placeRadarWindow(g) {
     var w = el("cw-radar-win"), sw = window.innerWidth, sh = window.innerHeight;
     g = g || { x: 0.25, y: 0.2, w: 0.45, h: 0.5 };
-    var ww = Math.max(18 * 12.5 * scale, Math.min(sw - 8, g.w * sw)), wh = Math.max(12 * 12.5 * scale, Math.min(sh - 8, g.h * sh));
+    var ww = Math.max(18 * EM, Math.min(sw - 8, g.w * sw)), wh = Math.max(12 * EM, Math.min(sh - 8, g.h * sh));
     var x = Math.max(4, Math.min(sw - ww - 4, g.x * sw)), y = Math.max(4, Math.min(sh - wh - 4, g.y * sh));
-    w.style.left = x + "px"; w.style.top = y + "px"; w.style.width = ww + "px"; w.style.height = wh + "px";
+    w.style.left = Math.round(x) + "px"; w.style.top = Math.round(y) + "px"; w.style.width = Math.round(ww) + "px"; w.style.height = Math.round(wh) + "px";
   }
   function saveRadarWindow() {
     var w = el("cw-radar-win"), sw = window.innerWidth || 1, sh = window.innerHeight || 1;
@@ -2475,7 +2490,7 @@
   }
   function makeWindowResizable(grip, w, onEnd, minEm) {
     windowDrag(grip, function (o, dx, dy) {
-      var minW = (minEm ? minEm[0] : 18) * 12.5 * scale, minH = (minEm ? minEm[1] : 12) * 12.5 * scale;
+      var minW = (minEm ? minEm[0] : 18) * EM, minH = (minEm ? minEm[1] : 12) * EM;
       w.style.width = Math.max(minW, Math.min(window.innerWidth - o.x - 4, o.w + dx)) + "px";
       w.style.height = Math.max(minH, Math.min(window.innerHeight - o.y - 4, o.h + dy)) + "px";
     }, null, w, onEnd);
@@ -2978,9 +2993,9 @@
   function placeNotesWindow(g) {
     var w = el("cw-notes-win"), sw = window.innerWidth, sh = window.innerHeight;
     g = g || { x: 0.3, y: 0.25, w: 0.22, h: 0.3 };
-    var ww = Math.max(14 * 12.5 * scale, Math.min(sw - 8, g.w * sw)), wh = Math.max(9 * 12.5 * scale, Math.min(sh - 8, g.h * sh));
+    var ww = Math.max(14 * EM, Math.min(sw - 8, g.w * sw)), wh = Math.max(9 * EM, Math.min(sh - 8, g.h * sh));
     var x = Math.max(4, Math.min(sw - ww - 4, g.x * sw)), y = Math.max(4, Math.min(sh - wh - 4, g.y * sh));
-    w.style.left = x + "px"; w.style.top = y + "px"; w.style.width = ww + "px"; w.style.height = wh + "px";
+    w.style.left = Math.round(x) + "px"; w.style.top = Math.round(y) + "px"; w.style.width = Math.round(ww) + "px"; w.style.height = Math.round(wh) + "px";
   }
   function saveNotesWindow() {
     var w = el("cw-notes-win"), sw = window.innerWidth || 1, sh = window.innerHeight || 1, prev = load("CLEARWAY_NOTES_WIN", null);

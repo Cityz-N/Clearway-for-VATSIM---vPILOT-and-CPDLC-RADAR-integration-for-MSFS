@@ -356,6 +356,7 @@
         <div class="toggle-row"><span>Glass look <span class="muted">(MSFS panel: a shine and a bright rim on the card, glass pills on the open tab and chat; how see-through it is: Colours › Transparency)</span></span><label class="switch"><input type="checkbox" id="setGlass"><i></i></label></div>
         <div class="toggle-row"><span>Animations <span class="muted">(MSFS panel: the icon moves for new messages, the peek slides in)</span></span><label class="switch"><input type="checkbox" id="setAnim"><i></i></label></div>
         <div class="toggle-row"><span>Airline symbol on the icon <span class="muted">(MSFS panel: your airline's symbol instead of the Clearway bubble while you're connected to VATSIM)</span></span><label class="switch"><input type="checkbox" id="setAirline"><i></i></label></div>
+        <div class="te-alpha size-row"><span>Panel size <span class="muted">(MSFS panel: smaller or bigger)</span></span><input type="range" min="70" max="150" step="10" id="setSize"><b id="setSizeV"></b></div>
         <div class="toggle-row"><span>Regular text <span class="muted">(MSFS panel: no bold; thin text is harder to read on a very see-through card)</span></span><label class="switch"><input type="checkbox" id="setRegular"><i></i></label></div>
         <!-- (1.5.0) the chosen theme's colours (MSFS panel, this page and the phone): Dark / Black / Light can be edited, Custom is free -->
         <details class="acc te" id="te">
@@ -394,8 +395,10 @@
         </details>
         <!-- (1.5.0) rescue: the panel's icon (or its radar / notepad window) out of view -->
         <div class="toggle-row"><span>MSFS panel: icon or window out of view? <span class="muted">(after a resolution or window change)</span></span><button type="button" class="ghost small" id="panelReset">Reset panel positions</button></div>
-        <!-- (1.6.0) only on the PC, when MSFS 2020 is installed -->
-        <div class="toggle-row" id="simStartRow" hidden><span>Start Clearway with MSFS 2020 <span class="muted">(adds Clearway to the sim's list of programs to start; MSFS 2024 isn't covered)</span></span><label class="switch"><input type="checkbox" id="setSimStart"><i></i></label></div>
+        <!-- (1.6.0; 2024 since 1.6.2) only on the PC, for each MSFS that's installed -->
+        <div class="toggle-row" id="simStartRow" hidden><span>Start Clearway with MSFS 2020 <span class="muted">(adds Clearway to the sim's list of programs to start)</span></span><label class="switch"><input type="checkbox" id="setSimStart"><i></i></label></div>
+        <div class="toggle-row" id="simStart24Row" hidden><span>Start Clearway with MSFS 2024 <span class="muted">(the same, in MSFS 2024's own list)</span></span><label class="switch"><input type="checkbox" id="setSimStart24"><i></i></label></div>
+        <div class="toggle-row"><span>Quit Clearway when MSFS closes <span class="muted">(2020 or 2024, only after the sim ran while Clearway was open)</span></span><label class="switch"><input type="checkbox" id="setQuitSim"><i></i></label></div>
         <div class="toggle-row"><span>Tell me when a new version is out <span class="muted">(asks GitHub once when Clearway starts; nothing is downloaded, and nothing about you is sent)</span></span><label class="switch"><input type="checkbox" id="setUpdate"><i></i></label></div>
         <div class="toggle-row"><span>Open this page when Clearway starts <span class="muted">(otherwise double-click the tray icon)</span></span><label class="switch"><input type="checkbox" id="setBrowser"><i></i></label></div>
       </div>

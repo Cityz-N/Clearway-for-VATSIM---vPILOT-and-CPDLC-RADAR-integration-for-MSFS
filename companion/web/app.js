@@ -375,14 +375,19 @@
     $("setVpAll").checked = st.vpilot_all_frequency;
     $("setTsat").checked = st.vdgs_tsat !== false;
     $("setQuitVp").checked = st.quit_with_vpilot !== false;
+    $("setQuitSim").checked = !!st.quit_with_sim;
     $("setKeys").checked = st.panel_capture_keys;
     $("setAnim").checked = st.panel_animations !== false;
     $("setAirline").checked = st.panel_airline !== false;
     $("setRegular").checked = !!st.panel_regular;
+    if (document.activeElement !== $("setSize")) { $("setSize").value = st.panel_size || 100; $("setSizeV").textContent = `${st.panel_size || 100}%`; }
     $("setUpdate").checked = st.update_check !== false;
     const onPc = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname), sim = s.sim_start || {};
-    $("simStartRow").hidden = !onPc || !sim.available;
-    $("setSimStart").checked = !!sim.on;
+    [["2020", "simStartRow", "setSimStart"], ["2024", "simStart24Row", "setSimStart24"]].forEach(([y, row, box]) => {
+      const v = sim[y] || {};
+      $(row).hidden = !onPc || !v.available;
+      $(box).checked = !!v.on;
+    });
     $("appVersion").textContent = s.app_version || "";
     $("updLine").hidden = !s.update;
     if (s.update) { $("updText").textContent = `Clearway ${s.update.version} is out (you have ${s.app_version}).`; $("updLink").href = s.update.url; }
@@ -557,7 +562,7 @@
     if (ok) { settingsDirty = false; $("setLogon").value = ""; }
   };
   const toggles = { setAdsc: "adsc_enabled", setBrowser: "open_browser_on_start",
-    setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setKeys: "panel_capture_keys",
+    setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setQuitSim: "quit_with_sim", setKeys: "panel_capture_keys",
     setAnim: "panel_animations", setAirline: "panel_airline", setRegular: "panel_regular", setUpdate: "update_check" };
   Object.entries(toggles).forEach(([id, k]) => $(id).addEventListener("change", (e) => act("settings", { [k]: e.target.checked })));
   document.querySelectorAll("#setTheme button").forEach((b) => b.addEventListener("click", () => {
@@ -571,9 +576,12 @@
   $("teGrad").addEventListener("change", (e) => teSet("grad", e.target.checked));
   $("teGradDir").addEventListener("input", (e) => teSet("grad_dir", +e.target.value));
   $("teGradSize").addEventListener("input", (e) => teSet("grad_size", +e.target.value));
-  $("setSimStart").addEventListener("change", (e) => act("sim_start", { on: e.target.checked }, e.target.checked ? "Clearway starts with MSFS 2020" : "Clearway no longer starts with MSFS").then((ok) => { if (!ok) poll(true); }));
+  [["2020", "setSimStart"], ["2024", "setSimStart24"]].forEach(([y, box]) => $(box).addEventListener("change", (e) =>
+    act("sim_start", { on: e.target.checked, sim: y }, `Clearway ${e.target.checked ? "starts" : "no longer starts"} with MSFS ${y}`).then((ok) => { if (!ok) poll(true); })));
   $("setMapCol").addEventListener("change", (e) => act("settings", { map_colored: e.target.checked }));
   $("setGlass").addEventListener("change", (e) => act("settings", { panel_glass: e.target.checked }));
+  $("setSize").addEventListener("input", (e) => { $("setSizeV").textContent = `${e.target.value}%`; });
+  $("setSize").addEventListener("change", (e) => { act("settings", { panel_size: +e.target.value }); e.target.blur(); });
   $("panelReset").addEventListener("click", () => act("panel_reset", {}, "Panel positions reset"));
   $("teReset").addEventListener("click", () => {
     const t = teTheme; delete teLocal[t]; clearTimeout(teTimer);

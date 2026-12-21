@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.2
+
+- MSFS panel: text and windows are now placed on whole pixels, for sharper text below 4K (at 1080p and 1440p they could fall between two pixels). The panel is slightly bigger there (4% at 1080p, 2% at 1440p), and the same at 4K
+- MSFS panel at 1080p: the smallest labels are a little bigger
+- MSFS panel: **Panel size** (Settings > Options), 70% to 150%, for a smaller or bigger panel
+- **Start Clearway with MSFS 2024** (Settings, on the PC, off by default): each sim now has its own switch
+- **Quit Clearway when MSFS closes** (Settings, off by default): works with MSFS 2020 and 2024, about 10 seconds after the sim closes
+
 ## 1.6.1
 
 - MSFS panel: while you're connected to VATSIM, the icon shows **your airline's symbol** instead of the Clearway bubble, in the icon's own colours (Settings > Options > Airline symbol on the icon, on by default). Airlines without a usable logo have a simple symbol drawn for Clearway. Unknown airline, or a registration as callsign: the bubble stays

@@ -94,11 +94,11 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
         self._client: HoppieClient | None = None
         self._stop = threading.Event()
         self._wake = threading.Event()
-        self.auto_quit = False                  # (1.6.0) quitting because vPilot closed (see end_notes)
+        self.auto_quit = False                  # (1.6.0) quitting because vPilot or MSFS closed (see end_notes)
         self._notes_ended = False
         self.notes = self._load_notes()
         self.update_info: dict | None = None    # (1.6.0) a newer release on GitHub (updates.py)
-        self.sim_start = {"available": False, "on": False}   # (1.6.0) started by MSFS 2020 (simstart.py)
+        self.sim_start = {}                     # (1.6.0) started by MSFS 2020 / 2024 (simstart.status)
         threading.Thread(target=self._adsc_loop, daemon=True).start()
 
     # ------------------------------------------------------------ helpers

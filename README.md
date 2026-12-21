@@ -26,7 +26,7 @@ A small Windows companion app feeds an in-game MSFS toolbar panel (a floating ic
 | **SELCAL** | Codes no one on VATSIM is using, SimBrief import, check any code |
 | **Radar** (MSFS panel) | Live VATSIM traffic, controllers and sectors, airport info. Detach it into its own window |
 
-**Also:** right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad (erased when Clearway closes) · METAR, TAF and ATIS · Dark, Black, Light or your own colours (one or two), with an optional glass look · can start with MSFS 2020 · runs as a small tray app
+**Also:** right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad (erased when Clearway closes) · METAR, TAF and ATIS · Dark, Black, Light or your own colours (one or two), with an optional glass look · can start and close with MSFS 2020 or 2024 · runs as a small tray app
 
 ## How it works
 

@@ -1392,7 +1392,7 @@
     sprites = {};
     snap.ok = false;                                   // the last frame no longer matches the canvas
     // all panel sizes are in em (radar.css); shrink them if the button column would not fit the window
-    var font = 12 * UI;
+    var font = Math.round(12 * UI);                    // (1.6.2) whole pixels: sharper text
     el("radar").style.fontSize = font + "px";
     // the buttons (left column, status and detach) keep one size whatever the display size: the 1440p one
     var btnFont = 12 * SIZES["1440p"];
@@ -1401,15 +1401,15 @@
     // the map credits too (12 px, the 1440p size); on a narrow (compact) radar a shorter line, in smaller text
     var narrowRadar = r.width < btnFont * 46;
     el("radar").classList.toggle("narrow", narrowRadar);
-    el("credit").style.fontSize = (btnFont * (narrowRadar ? 0.62 : 0.75)) + "px";
+    el("credit").style.fontSize = Math.round(btnFont * (narrowRadar ? 0.62 : 0.75)) + "px";
     var need = el("tools").offsetTop + el("tools").offsetHeight, avail = r.height - 4;
     if (need > avail && avail > 40) {                    // a small window: shrink the button column to fit
-      btnFont = Math.max(6, btnFont * avail / need);
+      btnFont = Math.max(6, Math.floor(btnFont * avail / need));
       el("tools").style.fontSize = btnFont + "px";
       el("topright").style.fontSize = btnFont + "px";
     }
     // departures / arrivals: the same size (and height) as the pilot count box (0.92 of the button size)
-    el("traf").style.fontSize = (btnFont * 0.92) + "px";
+    el("traf").style.fontSize = Math.round(btnFont * 0.92) + "px";
     // the info window starts just right of the button column (its text is smaller than the buttons')
     el("card").style.left = (el("tools").offsetLeft + el("tools").offsetWidth + Math.round(btnFont * 0.6)) + "px";
     lastSize = r.width + "x" + r.height;

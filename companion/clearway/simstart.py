@@ -1,8 +1,8 @@
-"""(1.6.0) "Start Clearway with MSFS 2020": Clearway's entry in the sim's exe.xml.
+"""(1.6.0; 2024 since 1.6.2) "Start Clearway with MSFS 2020 / 2024": Clearway's entry in the sim's exe.xml.
 
 MSFS starts the programs listed in exe.xml when it loads. Other add-ons use the same file, so it's edited as text:
 only Clearway's own entry is added or removed, everything else stays byte for byte, a copy is kept next to it
-(exe.xml.clearway-backup), and a file that can't be read is left alone. MSFS 2020 only (2024 isn't covered).
+(exe.xml.clearway-backup), and a file that can't be read is left alone. Each sim has its own list, and its own switch.
 """
 from __future__ import annotations
 
@@ -26,14 +26,19 @@ EMPTY = (b'<?xml version="1.0" encoding="utf-8"?>\r\n<SimBase.Document Type="Lau
          b'  <Descr>Launch</Descr>\r\n  <Filename>EXE.xml</Filename>\r\n</SimBase.Document>\r\n')
 
 
-def sim_dirs() -> list[Path]:
-    """The folders of the MSFS 2020 installed here (MS Store / Xbox app, Steam): where its exe.xml goes."""
-    over = os.environ.get("CLEARWAY_SIM_DIR")               # tests never touch the real one
-    if over is not None:
+SIMS = {"2020": ("Microsoft.FlightSimulator_8wekyb3d8bbwe", "Microsoft Flight Simulator"),       # MS Store / Xbox app, Steam
+        "2024": ("Microsoft.Limitless_8wekyb3d8bbwe", "Microsoft Flight Simulator 2024")}
+
+
+def sim_dirs(sim: str) -> list[Path]:
+    """The folders of this MSFS installed here (MS Store / Xbox app, Steam): where its exe.xml goes."""
+    if "CLEARWAY_SIM_DIR" in os.environ:                    # tests never touch the real ones
+        over = os.environ.get("CLEARWAY_SIM_DIR" + ("_2024" if sim == "2024" else ""))
         return [Path(over)] if over and Path(over).is_dir() else []
+    store, steam = SIMS[sim]
     local, roaming = os.environ.get("LOCALAPPDATA", ""), os.environ.get("APPDATA", "")
-    found = [Path(local) / "Packages" / "Microsoft.FlightSimulator_8wekyb3d8bbwe" / "LocalCache",
-             Path(roaming) / "Microsoft Flight Simulator"]
+    found = [Path(local) / "Packages" / store / "LocalCache",
+             Path(roaming) / steam]
     return [d for d in found if (d / "UserCfg.opt").is_file()]
 
 
@@ -105,8 +110,12 @@ def _change(folder: Path, exe: str | None) -> None:
 
 
 def status() -> dict:
-    """{"available": MSFS 2020 found here, "on": Clearway is in its exe.xml}"""
-    dirs, on = sim_dirs(), False
+    """{"2020": {"available": found here, "on": Clearway is in its exe.xml}, "2024": the same}"""
+    return {sim: _status(sim) for sim in SIMS}
+
+
+def _status(sim: str) -> dict:
+    dirs, on = sim_dirs(sim), False
     for d in dirs:
         try:
             on = on or any(n.lower() == NAME.lower() for n, _ in _programs((d / "exe.xml").read_bytes()))
@@ -115,10 +124,12 @@ def status() -> dict:
     return {"available": bool(dirs), "on": on}
 
 
-def set_enabled(on: bool) -> None:
-    dirs = sim_dirs()
+def set_enabled(on: bool, sim: str = "2020") -> None:
+    if sim not in SIMS:
+        raise ValueError("Unknown simulator.")
+    dirs = sim_dirs(sim)
     if not dirs:
-        raise ValueError("MSFS 2020 wasn't found on this PC.")
+        raise ValueError(f"MSFS {sim} wasn't found on this PC.")
     exe = our_exe() if on else None
     if on and not exe:
         raise ValueError("Start Clearway.exe once first, so it knows where it is.")
@@ -134,7 +145,7 @@ def refresh() -> None:
     exe = our_exe()
     if not exe or not getattr(sys, "frozen", False):
         return
-    for d in sim_dirs():
+    for d in [d for sim in SIMS for d in sim_dirs(sim)]:
         try:
             old = next((p for n, p in _programs((d / "exe.xml").read_bytes()) if n.lower() == NAME.lower()), None)
             if old and not Path(old).is_file():
