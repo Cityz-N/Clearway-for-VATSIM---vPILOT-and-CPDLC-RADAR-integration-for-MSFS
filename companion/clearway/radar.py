@@ -298,11 +298,11 @@ class State:
             if now - self.last_request > IDLE_AFTER:
                 if not idle:
                     idle = True
-                    log("no panel open: downloads paused")
+                    log("radar not shown: traffic downloads paused")   # (1.6.3) wording: not about the panel itself
                 continue
             if idle:
                 idle = False
-                log("panel open: downloads resumed")
+                log("radar shown: traffic downloads resumed")
             if now - self.last_update < FEED_EVERY:
                 continue
             self.last_update = now

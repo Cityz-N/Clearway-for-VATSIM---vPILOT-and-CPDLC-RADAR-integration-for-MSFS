@@ -63,6 +63,7 @@ DEFAULTS = {
     "vpilot_observer": False,         # last "connect as observer" choice
     "quit_with_vpilot": True,         # quit Clearway when vPilot closes (only if vPilot ran during this session)
     "quit_with_sim": False,           # (1.6.2) quit Clearway when MSFS closes (only if MSFS ran during this session)
+    "discord_presence": False,        # (1.6.3) your flight on your Discord profile while MSFS runs (shown to your friends)
     # MSFS panel: while a panel text field has the cursor, Clearway holds back key presses from
     # MSFS and other programs (ChasePlane...) and types them into the panel itself
     "panel_capture_keys": True,
@@ -169,6 +170,7 @@ class Config:
             "vpilot_auto_connect": bool, "vpilot_all_frequency": bool,
             "vpilot_callsign": str, "vpilot_type": str, "vpilot_selcal": str, "vpilot_selcal_now": str, "vpilot_observer": bool,
             "panel_capture_keys": bool, "simbrief_user": str, "vdgs_tsat": bool, "quit_with_vpilot": bool, "quit_with_sim": bool,
+            "discord_presence": bool,
         }
         if isinstance(data.get("radar_rings"), list):        # (1.5.0) radar range rings, validated by radar.py
             self.values["radar_rings"] = data["radar_rings"][:5]
@@ -219,6 +221,7 @@ class Config:
             "vdgs_tsat": self.values.get("vdgs_tsat", True),
             "quit_with_vpilot": self.values.get("quit_with_vpilot", True),
             "quit_with_sim": bool(self.values.get("quit_with_sim", False)),
+            "discord_presence": bool(self.values.get("discord_presence", False)),
             "panel_capture_keys": self.values.get("panel_capture_keys", True),
             "port": self.values.get("port"),
         }

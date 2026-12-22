@@ -99,6 +99,8 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
         self.notes = self._load_notes()
         self.update_info: dict | None = None    # (1.6.0) a newer release on GitHub (updates.py)
         self.sim_start = {}                     # (1.6.0) started by MSFS 2020 / 2024 (simstart.status)
+        self.sim_motion: dict | None = None     # (1.6.3) the plane from the panel: gs, vs, ground, agl (Discord card)
+        self.discord = None                     # (1.6.3) discord_presence.Presence, when started
         threading.Thread(target=self._adsc_loop, daemon=True).start()
 
     # ------------------------------------------------------------ helpers
@@ -437,9 +439,11 @@ class Session(VpilotMixin, SelcalMixin, TsatMixin):
             self._add("in", "info", item.sender, f"ADS-C: {item.packet}")
 
     # ------------------------------------------------------------ ADS-C
-    def set_panel_position(self, lat: float, lon: float, alt_ft: float) -> None:
+    def set_panel_position(self, lat: float, lon: float, alt_ft: float, motion: dict | None = None) -> None:
         with self.lock:
             self.position = {"lat": lat, "lon": lon, "alt": alt_ft, "ts": time.time(), "source": "sim"}
+            if motion is not None:      # (1.6.3) ground speed, vertical speed, on ground, height: the Discord card's phase
+                self.sim_motion = {"ts": time.time(), "lat": lat, "lon": lon, "alt": alt_ft, "source": "sim", **motion}
 
     def _set_vatsim_position(self, flight: dict) -> None:
         if flight.get("lat") is None:

@@ -376,6 +376,7 @@
     $("setTsat").checked = st.vdgs_tsat !== false;
     $("setQuitVp").checked = st.quit_with_vpilot !== false;
     $("setQuitSim").checked = !!st.quit_with_sim;
+    $("setDiscord").checked = !!st.discord_presence;
     $("setKeys").checked = st.panel_capture_keys;
     $("setAnim").checked = st.panel_animations !== false;
     $("setAirline").checked = st.panel_airline !== false;
@@ -562,7 +563,7 @@
     if (ok) { settingsDirty = false; $("setLogon").value = ""; }
   };
   const toggles = { setAdsc: "adsc_enabled", setBrowser: "open_browser_on_start",
-    setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setQuitSim: "quit_with_sim", setKeys: "panel_capture_keys",
+    setVpAuto: "vpilot_auto_connect", setVpAll: "vpilot_all_frequency", setTsat: "vdgs_tsat", setQuitVp: "quit_with_vpilot", setQuitSim: "quit_with_sim", setDiscord: "discord_presence", setKeys: "panel_capture_keys",
     setAnim: "panel_animations", setAirline: "panel_airline", setRegular: "panel_regular", setUpdate: "update_check" };
   Object.entries(toggles).forEach(([id, k]) => $(id).addEventListener("change", (e) => act("settings", { [k]: e.target.checked })));
   document.querySelectorAll("#setTheme button").forEach((b) => b.addEventListener("click", () => {

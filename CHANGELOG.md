@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.6.3
+
+- **Show my flight on Discord** (Settings, off by default): while MSFS 2020 or 2024 runs, your Discord profile shows "Playing Clearway - MSFS 2020" (or 2024) with your airline's logo, your callsign and route, VATSIM or Offline, the phase of flight and one detail that follows it: TSAT or passengers at the gate, On time / Delayed when you taxi, ground speed on take-off, altitude in the climb and on approach, ETA in cruise, distance to go in the descent, flight time after landing. The timer counts from take-off. Seen by your Discord friends; needs the Discord app on the same PC. Clearway only talks to Discord on your PC
+- The phase comes from the MSFS panel (the icon alone is enough), or from your VATSIM position without the panel
+- SimBrief: Clearway reads your latest plan by itself every 15 minutes while the Discord status is on (passengers, scheduled departure)
+- Airline logos: Airlink and Riyadh Air have a symbol drawn for Clearway (the logo site still had their old logos); ASL Airlines Belgium uses its group's ASL logo
+- Clearway's window: the radar messages say "radar not shown" instead of "no panel open"
+
 ## 1.6.2
 
 - MSFS panel: text and windows are now placed on whole pixels, for sharper text below 4K (at 1080p and 1440p they could fall between two pixels). The panel is slightly bigger there (4% at 1080p, 2% at 1440p), and the same at 4K

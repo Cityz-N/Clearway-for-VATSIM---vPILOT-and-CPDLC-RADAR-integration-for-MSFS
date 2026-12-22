@@ -68,6 +68,8 @@ def main() -> None:
         "--icon", str(COMPANION / "web" / "clearway.ico"),
         "--version-file", str(version_file),
         "--add-data", f"{COMPANION / 'web'};web",
+        "--hidden-import", "PIL.PngImagePlugin",   # (1.5.0) the radar's coloured map recolours PNG tiles
+        "--exclude-module", "numpy",               # (1.6.3) Pillow pulls it in when installed (+8.6 MB); Clearway never uses it
         "--distpath", str(DIST),
         "--workpath", str(BUILD / "work"),
         "--specpath", str(BUILD),

@@ -399,7 +399,12 @@
       var lon = SimVar.GetSimVarValue("PLANE LONGITUDE", "degree longitude");
       var alt = SimVar.GetSimVarValue("PLANE ALTITUDE", "feet");
       if (typeof lat === "number" && (lat !== 0 || lon !== 0)) {
-        request("POST", "/api/position", { lat: lat, lon: lon, alt: alt }, null);
+        // (1.6.3) and how the plane moves: the phase of flight on the Discord card
+        request("POST", "/api/position", { lat: lat, lon: lon, alt: alt,
+          gs: SimVar.GetSimVarValue("GROUND VELOCITY", "knots"),
+          vs: SimVar.GetSimVarValue("VERTICAL SPEED", "feet per minute"),
+          ground: !!SimVar.GetSimVarValue("SIM ON GROUND", "bool"),
+          agl: SimVar.GetSimVarValue("PLANE ALT ABOVE GROUND", "feet") }, null);
       }
     } catch (e) { /* sim not ready */ }
   }

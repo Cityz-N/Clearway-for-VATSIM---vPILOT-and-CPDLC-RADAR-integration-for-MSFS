@@ -194,6 +194,9 @@ class SelcalMixin:
                         mine = {"callsign": cs, "type": _icao_type(fp), "selcal": code, "where": where,
                                 "departure": str(fp.get("departure") or "").upper(),
                                 "arrival": str(fp.get("arrival") or "").upper()}
+                        if where == "online":           # (1.6.3) the Discord card's phase when the panel is closed
+                            mine.update({"lat": p.get("latitude"), "lon": p.get("longitude"),
+                                         "alt": p.get("altitude") or 0, "gs": p.get("groundspeed") or 0})
             # controllers (and ATIS stations): the name each one shows on VATSIM (full name, first name or CID),
             # for the vPilot ATC list
             names = {str(c.get("callsign", "")).upper(): str(c.get("name") or "").strip()
@@ -299,6 +302,8 @@ class SelcalMixin:
             "aircraft": str(g("aircraft", "icaocode") or g("aircraft", "icao_code") or ""),
             "reg": str(g("aircraft", "reg") or ""),
             "generated": _time_ms(g("params", "time_generated")),
+            "pax": _int(g("weights", "pax_count")),                 # (1.6.3) Discord card: passengers at the gate
+            "sched_out": _time_ms(g("times", "sched_out")),         # (1.6.3) scheduled off-block: On time / Delayed
             "fetched": int(time.time() * 1000),
             **_ofp_route(ofp),
         }
@@ -420,6 +425,13 @@ def _time_ms(value) -> int:
     try:
         from datetime import datetime
         return int(datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp() * 1000)
+    except ValueError:
+        return 0
+
+
+def _int(value) -> int:
+    try:
+        return max(0, int(float(str(value or "0").strip())))
     except ValueError:
         return 0
 

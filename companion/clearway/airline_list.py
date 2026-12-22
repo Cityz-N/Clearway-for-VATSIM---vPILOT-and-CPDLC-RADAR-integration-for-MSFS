@@ -603,7 +603,7 @@ TAP TP TAP Air Portugal
 TAR TU Tunisair
 TAT TA Avianca El Salvador
 TAX XJ Thai AirAsia X
-TAY 3V ASL Airlines Belgium
+TAY 5O ASL Airlines Belgium
 TBA TV Tibet Airlines
 TCV VR Cabo Verde Airlines
 TCX MT Thomas Cook Airlines

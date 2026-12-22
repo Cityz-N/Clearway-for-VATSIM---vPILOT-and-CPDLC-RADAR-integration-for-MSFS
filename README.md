@@ -26,7 +26,7 @@ A small Windows companion app feeds an in-game MSFS toolbar panel (a floating ic
 | **SELCAL** | Codes no one on VATSIM is using, SimBrief import, check any code |
 | **Radar** (MSFS panel) | Live VATSIM traffic, controllers and sectors, airport info. Detach it into its own window |
 
-**Also:** right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad (erased when Clearway closes) · METAR, TAF and ATIS · Dark, Black, Light or your own colours (one or two), with an optional glass look · can start and close with MSFS 2020 or 2024 · runs as a small tray app
+**Also:** right-click the panel icon to peek and reply · typing in the panel never triggers sim or ChasePlane shortcuts · shared notepad (erased when Clearway closes) · METAR, TAF and ATIS · Dark, Black, Light or your own colours (one or two), with an optional glass look · can start and close with MSFS 2020 or 2024 · optional Discord status with your flight (callsign, route, phase of flight, airline logo) · runs as a small tray app
 
 ## How it works
 
@@ -177,7 +177,7 @@ tools/                build scripts, icon generator, mock Hoppie server
 - QR codes by [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT).
 - MSFS panel font: [Selawik](https://github.com/microsoft/Selawik) by Microsoft ([SIL Open Font License 1.1](msfs-panel/html_ui/InGamePanels/ClearwayPanel/fonts/Selawik-OFL.txt)).
 
-Clearway is not affiliated with Hoppie, VATSIM, vPilot or Microsoft. It's for flight simulation only.
+Clearway is not affiliated with Hoppie, VATSIM, vPilot, Discord or Microsoft. It's for flight simulation only. Airline names and logos belong to their owners; downloaded logos aren't part of this repository.
 
 ## License
 

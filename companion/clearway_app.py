@@ -14,7 +14,7 @@ import sys
 import threading
 import webbrowser
 
-from clearway import __version__, simstart, updates
+from clearway import __version__, discord_presence, simstart, updates
 from clearway.config import Config, data_dir
 from clearway.server import lan_ip, make_server, pc_name_url, web_root
 from clearway.procs import claim_single_instance, process_path, process_running
@@ -117,6 +117,7 @@ def main() -> None:
         notify_user("Clearway is already running. Look for its icon next to the clock.")
         return
 
+    discord_presence.start(session)               # (1.6.3) does nothing until its setting is on and a sim runs
     session.sim_start = simstart.status()         # (1.6.0)
     simstart.refresh()
     updates.start(session)

@@ -9,6 +9,7 @@ XX-symbol.png  only the icon's symbol (the real logo is downloaded for next to t
 """
 import math
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -85,6 +86,13 @@ FULL = {
     "ZY": ("#111111", text("Sky", 50, 64)),
     "P8": ("#d22027", "".join(path(f"M{8 + k * 27} 22H{24 + k * 27}L{42 + k * 27} 50L{24 + k * 27} 78H{8 + k * 27}L{26 + k * 27} 50z") for k in range(2)) + path("M62 22H70L92 50L70 78H62L80 50z")),   # SprintAir: forward
     "VI": ("#0b4a94", path("M50 8L62 46H38z") + line("M8 60C22 48 36 48 50 60S78 72 92 60M8 80C22 68 36 68 50 80S78 92 92 80", 9)),                            # Volga-Dnepr: two rivers
+    # (1.6.3) the logo site still has their old logos
+    "4Z": ("#d9472b", '<circle cx="24" cy="22" r="15"/>'
+           + path("M30 72C38 60 52 54 64 56C69 57 72 59 74 62C68 67 58 71 47 73C39 74 34 74 30 72z") + '<circle cx="73" cy="57" r="7.5"/>'
+           + path("M79 55C87 55 93 60 97 68C91 63 86 61 80 61z") + path("M44 62C40 44 48 28 66 14C66 32 62 48 58 60z")
+           + path("M33 71C24 77 15 85 6 96C15 90 24 84 36 76z") + path("M38 73C33 81 29 88 26 97C32 90 37 84 43 76z")),   # Airlink: the sunbird and the sun
+    "RX": ("#8a5cc0", path("M50 6C70 6 80 12 81 26L77 78C76 88 64 94 50 94C36 94 24 88 23 78L19 26C20 12 30 6 50 6z")
+           + cut(line("M40 76V30C40 24 46 21 53 21C66 21 70 35 60 43C56 46 48 47 42 47M51 47C57 56 63 66 67 76", 7, "round"))),   # Riyadh Air: an R in a tapered window
 }
 SYMBOL = {
     "WX": "".join(f'<rect x="{x}" y="{y}" width="13" height="{86 - y}"/>' for x, y in ((8, 62), (25, 46), (42, 56), (59, 70), (76, 60))) + plane(68, 28, 20, 60),    # CityJet: a city and a jet
@@ -125,7 +133,10 @@ def main():
                         f"--window-size={cols * 200},{rows * 200 + 100}", f"--screenshot={shot}", page.as_uri()], check=True, capture_output=True)
         im = Image.open(shot).convert("RGB")
     OUT.mkdir(exist_ok=True)
+    only = {a.upper() for a in sys.argv[1:]}              # python tools/make_logos.py 4Z RX: save only these
     for i, (name, _, _) in enumerate(tiles):
+        if only and name.split("-")[0].upper() not in only:
+            continue
         x, y = i % cols * 200, i // cols * 200
         im.crop((x, y, x + 200, y + 200)).quantize(64).save(OUT / f"{name}.png", optimize=True)
     print(len(tiles), "symbols,", sum(f.stat().st_size for f in OUT.glob("*.png")) // 1024, "KB")

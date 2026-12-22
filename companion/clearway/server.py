@@ -313,13 +313,19 @@ class Handler(BaseHTTPRequestHandler):
                 s.collapse(int(body["id"]) if body.get("id") is not None else None, bool(body.get("collapsed", True)))
             elif action == "position":
                 s.panel_seen = time.time()
-                s.set_panel_position(float(body["lat"]), float(body["lon"]), float(body.get("alt", 0)))
+                motion = None
+                if body.get("gs") is not None:      # (1.6.3) panels from 1.6.3 on
+                    motion = {"gs": float(body["gs"]), "vs": float(body.get("vs") or 0), "ground": bool(body.get("ground")),
+                              "agl": float(body["agl"]) if body.get("agl") is not None else None}
+                s.set_panel_position(float(body["lat"]), float(body["lon"]), float(body.get("alt", 0)), motion)
             elif action == "settings":
                 data = dict(body)
                 if not data.get("hoppie_logon"):
                     data.pop("hoppie_logon", None)   # empty field = keep the saved code
                 s.cfg.update(data)
                 s._bump()
+                if "discord_presence" in data and s.discord:   # (1.6.3) show or clear the card now
+                    s.discord.wake.set()
                 if data.get("update_check"):         # (1.6.0) just switched on: look now
                     updates.start(s)
                 elif "update_check" in data:
