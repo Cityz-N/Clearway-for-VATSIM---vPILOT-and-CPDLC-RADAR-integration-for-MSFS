@@ -1381,7 +1381,8 @@
   function resize() {
     var r = box.getBoundingClientRect();
     var forced = parseFloat((/[?&]ui=([\d.]+)/.exec(qs) || [])[1]);           // ?ui=1.33 to test in a browser
-    var auto = IN_SIM ? Math.max(1, (window.innerHeight || 1080) / 1080) : 1;
+    // (1.6.3) o.scale: the VR window gives its own scale (its text follows the window, not the screen)
+    var auto = o.scale ? Math.max(0.7, o.scale()) : IN_SIM ? Math.max(1, (window.innerHeight || 1080) / 1080) : 1;
     UI = forced || (opts.size === "auto" ? auto : SIZES[opts.size]) || auto;
     DPR = (window.devicePixelRatio || 1) * UI;
     W = Math.max(1, Math.round(r.width / UI)); H = Math.max(1, Math.round(r.height / UI));
@@ -1395,7 +1396,7 @@
     var font = Math.round(12 * UI);                    // (1.6.2) whole pixels: sharper text
     el("radar").style.fontSize = font + "px";
     // the buttons (left column, status and detach) keep one size whatever the display size: the 1440p one
-    var btnFont = 12 * SIZES["1440p"];
+    var btnFont = o.scale ? Math.round(12 * auto) : 12 * SIZES["1440p"];
     el("tools").style.fontSize = btnFont + "px";
     el("topright").style.fontSize = btnFont + "px";
     // the map credits too (12 px, the 1440p size); on a narrow (compact) radar a shorter line, in smaller text

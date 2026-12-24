@@ -15,6 +15,12 @@
   // Test builds only: shows which focus / mouse signals the sim sends (see startFocusDebug). Keep false in releases.
   var FOCUS_DEBUG = /[?&]focusdebug=1/.test(window.location.search || "");
 
+  // (1.6.3) The VR window (ClearwayVR.html, made from ClearwayPanel.html by tools/build_panel.py): in VR the whole rectangle
+  // of a panel catches the mouse, so there the card fills a normal window with a title bar: no icon, nothing detached.
+  // The normal panel's own layout (positions, open / closed, detached windows) is neither used nor changed by it
+  var VR = document.documentElement.classList.contains("cw-vr");
+  var LAYOUT_KEYS = /^CLEARWAY_(POS|EXPANDED|LOCK|SIZE|RADAR_WIN|RADAR_BIG|RADAR_DETACHED|NOTES_WIN|NOTES_DETACHED|NOTES_FOLDED)$/;
+
   var el = function (id) { return document.getElementById(id); };
   var state = null;
   var version = 0;
@@ -46,12 +52,14 @@
 
   // ------------------------------------------------------------ storage (sim or browser)
   function load(key, fallback) {
+    if (VR && LAYOUT_KEYS.test(key)) return fallback;
     try {
       var v = (typeof GetStoredData === "function") ? GetStoredData(key) : window.localStorage.getItem(key);
       return v ? JSON.parse(v) : fallback;
     } catch (e) { return fallback; }
   }
   function save(key, value) {
+    if (VR && LAYOUT_KEYS.test(key)) return;
     try {
       var s = JSON.stringify(value);
       if (typeof SetStoredData === "function") SetStoredData(key, s); else window.localStorage.setItem(key, s);
@@ -457,7 +465,7 @@
   // arrived (not the ones already there when the panel opens), and never while notifications are muted.
   var FX = { wilco: [0, 1500], "private": [1, 700], mention: [2, 960], cpdlc: [3, 1900], selcal: [4, 2000], contact: [5, 5000] };   // [importance, ms]
   var fxNow = "", fxMsg = 0, fxTimer = null, fxSeen = {};
-  function fxOn() { return !paused && !!(state && state.settings && state.settings.panel_animations !== false); }
+  function fxOn() { return !VR && !paused && !!(state && state.settings && state.settings.panel_animations !== false); }
   // The rings, cut around whatever is open next to the icon. A fixed set of strips that are only moved and resized
   // (one that's hidden and shown again would restart its animation); unused ones are 0 x 0.
   var fxClips = [], fxPlace = null;
@@ -1748,9 +1756,13 @@
     applyScale();
     if (notesDetached) placeNotesWindow(load("CLEARWAY_NOTES_WIN", null));
   }
+  var vrSize = "";
+  function vrRootSize() { return el("cw-root").clientWidth + "x" + el("cw-root").clientHeight; }
   function applyScale() {
     scale = (window.innerHeight || 1080) / 1080;
     EM = Math.max(8, Math.round(12.5 * scale * panelSize / 100));
+    // the VR window: the text follows the window's size (the card needs 30 em across, the oceanic request 26.7 em down), so resizing it is the zoom
+    if (VR) { vrSize = vrRootSize(); EM = Math.max(8, Math.floor(Math.min(el("cw-root").clientWidth / 30.2, el("cw-root").clientHeight / 26.7))); }
     el("cw-root").style.fontSize = EM + "px";
     el("cw-root").classList.toggle("small-px", EM < 15);     // 1080p: the smallest labels a little bigger (stylesheet)
     var pos = load("CLEARWAY_POS", null) || { x: 0.03, y: 0.25 };
@@ -1825,7 +1837,7 @@
   }
   function sizeCard() {
     var c = el("cw-card");
-    if (!c || c.classList.contains("hidden")) return;
+    if (VR || !c || c.classList.contains("hidden")) return;      // (VR: it fills the window, stylesheet)
     if (c.classList.contains("radar")) { c.style.height = ""; return; }
     var em = parseFloat(window.getComputedStyle(c).fontSize) || 14;
     // the height follows the messages: with the ATC list open (it takes the chat's place), measure the chat anyway,
@@ -1885,6 +1897,7 @@
   }
 
   function placeCard() {
+    if (VR) { placedKey = layoutKey(); if (peekMsg) placePeek(); return; }
     sizeCard();
     var b = el("cw-bubble"), c = el("cw-card");
     var bx = b.offsetLeft, by = b.offsetTop, bs = b.offsetWidth || 48;
@@ -1911,6 +1924,7 @@
       c.offsetWidth, c.offsetHeight, p.offsetWidth, p.offsetHeight].join(",");
   }
   function watchLayout() {
+    if (VR && vrSize !== vrRootSize()) return applyScale();
     if (!expanded && !peekMsg) return;
     if (layoutKey() === placedKey) return;
     if (window.innerHeight && Math.abs((window.innerHeight / 1080) - scale) > 0.001) applyScale();
@@ -2337,6 +2351,12 @@
     var b = el("cw-bubble"), p = el("cw-peek");
     var bx = b.offsetLeft, by = b.offsetTop, bs = b.offsetWidth || 48, gap = Math.round(10 * scale);
     var pw = p.offsetWidth || 300, ph = p.offsetHeight || 100;
+    if (VR) {                             // over the bottom of the window
+      var root = el("cw-root");
+      p.style.left = Math.max(4, Math.round((root.clientWidth - pw) / 2)) + "px";
+      p.style.top = Math.max(4, root.clientHeight - ph - Math.round(EM * 0.6)) + "px";
+      return;
+    }
     var d = cardDirection(), right = d.right;
     if (expanded) {                       // other side if there is room, else briefly over the card
       var ox = d.right ? bx - pw - gap : bx + bs + gap;
@@ -2426,6 +2446,7 @@
     if (typeof ClearwayRadar === "undefined") return;
     ClearwayRadar.mount({ api: API, container: el("cw-radar-dock"), capture: el("cw-capture"), onDetach: toggleRadarWindow,
                          onExpand: toggleRadarBig, wireInput: wireInput,
+                         scale: VR ? function () { return EM / 12.5; } : null,     // the VR window's own scale
                          // your arrival for the radar's line when your network flight plan has none: the SimBrief one
                          myArrival: function () { var sb = state && state.selcal && state.selcal.simbrief; return (sb && sb.arrival) || ""; } });
     applyRadarBig(false);
@@ -2438,6 +2459,7 @@
   }
   function toggleRadarWindow() { setRadarDetached(!radarDetached); }
   function setRadarDetached(on) {
+    if (VR) on = false;
     var r = document.getElementById("rd-radar");
     if (!r) return;
     radarDetached = on;
@@ -2985,6 +3007,7 @@
   // that makes the card bigger (never smaller than normal); leaving the notepad brings the card back to normal.
   var notesDetached = false, notesGrow = { w: 0, h: 0 }, notesLocked = false;   // locked: while the game runs
   function setNotesDetached(on) {
+    if (VR) on = false;
     notesDetached = on;
     save("CLEARWAY_NOTES_DETACHED", on);
     (on ? el("cw-nw-body") : el("cw-notes")).insertBefore(el("cw-notes-body"), on ? null : el("cw-notes-away"));
@@ -3253,6 +3276,7 @@
   function fmtHm(ms) { var d = new Date(ms); return pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()); }
 
   function setExpanded(v) {
+    if (VR) v = true;
     if (!v) { cgPause(); releaseKeyboard(); }
     expanded = v;
     el("cw-card").classList.toggle("hidden", !expanded);
@@ -3609,7 +3633,7 @@
       if (peekUrgent || peekReplyOpen) return;                       // these stay until clicked / sent
       armPeekClose(5000);                                            // (1.5.35) 5 s after the mouse leaves (was 3 s)
     });
-    makeDraggable(el("cw-head"), null);
+    if (!VR) makeDraggable(el("cw-head"), null);           // (VR: the window's own title bar moves it)
     placementLock = load("CLEARWAY_LOCK", null);
     updateLockButton();
     el("cw-lock").addEventListener("click", toggleLock);

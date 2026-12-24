@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project Version="2" Name="clearway-panel-vr" FolderName="Packages">
+  <OutputDirectory>build</OutputDirectory>
+  <TemporaryOutputDirectory>build\_temp</TemporaryOutputDirectory>
+  <Packages>
+    <Package>PackageDefinitions\clearway-panel-vr.xml</Package>
+  </Packages>
+</Project>

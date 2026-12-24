@@ -43,13 +43,13 @@ def find_sdk_tool() -> Path:
     sys.exit("fspackagetool.exe not found. Install the MSFS SDK (Developer Mode > Help > SDK Installer).")
 
 
-def compile_spb() -> Path:
+def compile_spb(project: str = "clearway-panel") -> Path:
     tool = find_sdk_tool()
     build = PANEL / "build"
     if build.exists():
         shutil.rmtree(build)
     print(f"Running {tool.name} (MSFS will open briefly to compile the panel)...")
-    result = subprocess.run([str(tool), str(PANEL / "clearway-panel-project.xml")], cwd=PANEL)
+    result = subprocess.run([str(tool), str(PANEL / f"{project}-project.xml")], cwd=PANEL)
     if result.returncode != 0:
         sys.exit(f"fspackagetool failed with exit code {result.returncode}. See {build / '_temp'} for logs.")
     spbs = list(build.rglob("*.spb"))
@@ -58,8 +58,8 @@ def compile_spb() -> Path:
                  "(the tool can't build while the sim is already running).")
     cache = PANEL / "compiled"
     cache.mkdir(exist_ok=True)
-    shutil.copy2(spbs[0], cache / "clearway-panel.spb")
-    return cache / "clearway-panel.spb"
+    shutil.copy2(spbs[0], cache / f"{project}.spb")
+    return cache / f"{project}.spb"
 
 
 # (1.5.0) panel frame variants. MSFS gives a toolbar panel the frame its definition asks for (a % of the UI height,
@@ -70,6 +70,34 @@ def compile_spb() -> Path:
 # To make one: set defaultWidth in the XML, build (this script without --assemble, or Dev Mode > Project Editor >
 # Build All), copy the built .spb to the name above, then put defaultWidth back to 178.
 VARIANTS = {"16x9": "clearway-panel.spb", "21x9": "clearway-panel-21x9.spb", "32x9": "clearway-panel-32x9.spb"}
+
+
+# (1.6.3) the VR downloads (--vr): the same package plus a second panel, "Clearway VR", a normal window with a title bar.
+# In VR the sim makes the whole rectangle of a panel catch the mouse, so the full-screen layer above blocks the cockpit.
+#   msfs-panel/PackageSources-vr/clearway-panel-vr.xml -> compiled/clearway-panel-vr.spb   (python tools/build_panel.py --compile-vr)
+# Its page, ClearwayVR.html, is ClearwayPanel.html with another frame (vr_page); script and styles are shared.
+VR_SPB = "clearway-panel-vr.spb"
+
+
+def vr_page(html: str) -> str:
+    frame = re.search(r'<ingame-ui id="ClearwayPanel".*?>', html, re.S)
+    if not frame or html.count("<html>") != 1:
+        sys.exit("ClearwayPanel.html changed: update vr_page in build_panel.py")
+    html = html.replace(frame.group(0), '<ingame-ui id="ClearwayVR" panel-id="PANEL_CLEARWAY_VR" title="Clearway" class="ingameUiFrame"\n'
+                        '               min-width="30" min-height="26" handlebygame="true" resize="both" auto-inside="">')
+    return html.replace("<html>", '<html class="cw-vr">')
+
+
+def add_vr() -> None:
+    spb = PANEL / "compiled" / VR_SPB
+    if not spb.exists():
+        sys.exit(f"Missing {spb}: compile it first (python tools/build_panel.py --compile-vr).")
+    page = DIST / "html_ui" / "InGamePanels" / "ClearwayPanel"
+    (page / "ClearwayVR.html").write_bytes(vr_page((page / "ClearwayPanel.html").read_bytes().decode("utf-8")).encode("utf-8"))
+    icon = PANEL / "vr" / "ICON_TOOLBAR_CLEARWAY_VR.svg"
+    shutil.copy2(icon, DIST / "html_ui" / "icons" / "toolbar" / icon.name)
+    shutil.copy2(icon, DIST / "html_ui" / "Textures" / "Menu" / "toolbar" / icon.name)
+    shutil.copy2(spb, DIST / "InGamePanels" / VR_SPB)
 
 
 def sync_radar() -> None:
@@ -84,7 +112,7 @@ def win_filetime(path: Path) -> int:
     return int(path.stat().st_mtime * 10_000_000) + 116444736000000000
 
 
-def assemble(spb: Path) -> None:
+def assemble(spb: Path, vr: bool = False) -> None:
     if DIST.exists():
         shutil.rmtree(DIST)
     shutil.copytree(PANEL / "html_ui", DIST / "html_ui")
@@ -95,6 +123,8 @@ def assemble(spb: Path) -> None:
     shutil.copy2(icon, legacy / icon.name)
     (DIST / "InGamePanels").mkdir(parents=True)
     shutil.copy2(spb, DIST / "InGamePanels" / "clearway-panel.spb")
+    if vr:
+        add_vr()
 
     manifest = {
         "dependencies": [
@@ -139,14 +169,19 @@ def main() -> None:
     ap.add_argument("--assemble", action="store_true", help="re-use msfs-panel/compiled/clearway-panel.spb")
     # (1.5.0) ultrawide versions: the same package with a wider panel frame (compiled separately, see VARIANTS)
     ap.add_argument("--variant", choices=sorted(VARIANTS), default="16x9", help="panel frame: 16x9 (default), 21x9 or 32x9")
+    ap.add_argument("--vr", action="store_true", help="add the Clearway VR panel (the VR downloads)")
+    ap.add_argument("--compile-vr", action="store_true", help="compile the VR panel definition with the SDK (opens MSFS), then stop")
     args = ap.parse_args()
+    if args.compile_vr:
+        print(f"Compiled {compile_spb('clearway-panel-vr')}")
+        return
 
     sync_radar()
     if args.variant != "16x9":
         spb = PANEL / "compiled" / VARIANTS[args.variant]
         if not spb.exists():
             sys.exit(f"Missing {spb}: compile the {args.variant} panel definition first (see VARIANTS in build_panel.py).")
-        assemble(spb)
+        assemble(spb, args.vr)
         return
     spb = PANEL / "compiled" / "clearway-panel.spb"
     if args.assemble and not spb.exists():
@@ -157,7 +192,7 @@ def main() -> None:
             shutil.copy2(built[0], spb)
     if not args.assemble or not spb.exists():
         spb = compile_spb()
-    assemble(spb)
+    assemble(spb, args.vr)
 
     if args.install:
         community = community_folder()

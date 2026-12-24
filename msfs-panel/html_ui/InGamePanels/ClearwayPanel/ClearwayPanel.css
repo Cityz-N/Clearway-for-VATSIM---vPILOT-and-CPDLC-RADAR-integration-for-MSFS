@@ -1294,3 +1294,20 @@ canvas.cw-tring { pointer-events: none; }
 #cw-root.small-px .cw-sc-ofp-tag, #cw-root.small-px .cw-sc-ofp-code .cw-sc-used, #cw-root.small-px .cw-sc-ofp-code .cw-mini { font-size: 0.88em; }
 #cw-root.small-px .cw-chip-tab .cw-tdot, #cw-root.small-px .cw-atc-n { font-size: 0.95em; }
 #cw-root.small-px .cw-tab .cw-tdot { font-size: 0.8em; }
+
+/* ---------------- (1.6.3) the VR window (ClearwayVR.html, html.cw-vr) ----------------
+   In VR the whole rectangle of a panel catches the mouse, so the full-screen layer above would block the cockpit.
+   Here the card fills a normal toolbar window with the sim's own title bar (move, resize, close). */
+html.cw-vr { pointer-events: auto; }
+ingame-ui#ClearwayVR { display: flex; flex-direction: column; box-sizing: border-box; }
+ingame-ui#ClearwayVR > ingame-ui-header { flex: 0 0 auto; }
+ingame-ui#ClearwayVR .ingameUiContent { position: relative; flex: 1 1 auto; min-height: 0; padding: 0; margin: 0; }
+ingame-ui#ClearwayVR .ingameUiWrapper { position: absolute; left: 0; top: 0; width: 100%; height: 100%; padding: 0; margin: 0; }
+html.cw-vr #cw-root { pointer-events: auto; overflow: hidden; }
+html.cw-vr #cw-root #cw-card { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important;
+  box-sizing: border-box; border: 0 !important; border-radius: 0 !important; }
+html.cw-vr .cw-head { cursor: default; }
+html.cw-vr #cw-bubble, html.cw-vr #cw-fxlayer, html.cw-vr #cw-min, html.cw-vr #cw-lock, html.cw-vr #cw-card-grip,
+html.cw-vr #cw-notes-detach, html.cw-vr #rd-detach, html.cw-vr #rd-expand { display: none !important; }
+html.cw-vr #cw-pane-cpdlc, html.cw-vr #cw-pane-vpilot { overflow-x: hidden; overflow-y: auto; }
+html.cw-vr #cw-root #cw-peek { background-color: var(--surface) !important; }   /* it covers the lists here: opaque */

@@ -2,6 +2,7 @@
 
 ## 1.6.3
 
+- **VR version** (its own download, new, please report how it works for you): adds a second toolbar button, **Clearway VR**, a normal window with a title bar that you can move and resize. The usual panel is an invisible layer over the whole view, which can block the mouse in the cockpit in VR. The zip holds three, one per screen shape, and each also has the usual panel for flying on the screen
 - **Show my flight on Discord** (Settings, off by default): while MSFS 2020 or 2024 runs, your Discord profile shows "Playing Clearway - MSFS 2020" (or 2024) with your airline's logo, your callsign and route, VATSIM or Offline, the phase of flight and one detail that follows it: TSAT or passengers at the gate, On time / Delayed when you taxi, ground speed on take-off, altitude in the climb and on approach, ETA in cruise, distance to go in the descent, flight time after landing. The timer counts from take-off. Seen by your Discord friends; needs the Discord app on the same PC. Clearway only talks to Discord on your PC
 - The phase comes from the MSFS panel (the icon alone is enough), or from your VATSIM position without the panel
 - SimBrief: Clearway reads your latest plan by itself every 15 minutes while the Discord status is on (passengers, scheduled departure)

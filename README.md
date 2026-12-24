@@ -106,6 +106,13 @@ The panel is a transparent full-screen layer, and only the icon and card catch t
 >
 > With the standard download on an ultrawide screen everything works, but the left part of the screen is out of reach. A wider version on a narrower screen puts part of the panel off the screen. If the icon or a window ever ends up out of view (after changing resolution, or switching between windowed and fullscreen), press **Settings › Options › Reset panel positions** in Clearway.
 
+> **VR:** download `Clearway-for-VATSIM-VR-<version>.zip`. It holds three zips: extract the one for your screen's shape (16:9, 21:9 or 32:9) into the Community folder, instead of the standard download. You get two toolbar buttons:
+>
+> - **Clearway VR**, for the headset: a normal window with a title bar. Move it, and resize it to make the text bigger or smaller. There's no floating icon, and the radar and notepad stay inside the window
+> - **Clearway**, the usual panel, for your screen. Leave it closed in VR: it covers the whole view and can block the mouse in the cockpit
+>
+> The VR window is new in 1.6.3. If something doesn't work in your headset, please open an issue and say which sim you use (2020 or 2024).
+
 While you type in a panel text field, Clearway keeps the keys away from MSFS key bindings and from programs such as ChasePlane, so typing never moves the camera or flips a switch. Controllers (yoke, throttle, joystick) keep working. Press **Esc** or click anywhere outside the panel to hand the keyboard back. This can be switched off in Clearway's settings.
 
 ## Using it
@@ -143,6 +150,8 @@ For the MSFS panel you need the free MSFS SDK. The SDK's package tool briefly st
 ```bash
 python tools/build_panel.py --install
 ```
+
+The VR window has its own definition: `python tools/build_panel.py --compile-vr` compiles it, and `--vr` adds it to the package.
 
 The compiled panel definition is cached in `msfs-panel/compiled/`. Commit it, so GitHub Actions can package releases without the SDK.
 

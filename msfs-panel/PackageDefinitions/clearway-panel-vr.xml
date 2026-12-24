@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AssetPackage Name="clearway-panel-vr" Version="0.1.0">
+  <ItemSettings>
+    <ContentType>MISC</ContentType>
+    <Title>Clearway VR Panel</Title>
+    <Manufacturer>Clearway</Manufacturer>
+    <Creator>Clearway contributors</Creator>
+  </ItemSettings>
+  <Flags>
+    <VisibleInStore>false</VisibleInStore>
+    <CanBeReferenced>false</CanBeReferenced>
+  </Flags>
+  <AssetGroups>
+    <AssetGroup Name="clearway-panel-vr-spb">
+      <Type>SPB</Type>
+      <Flags>
+        <FSXCompatibility>false</FSXCompatibility>
+      </Flags>
+      <AssetDir>PackageSources-vr\</AssetDir>
+      <OutputDir>InGamePanels\</OutputDir>
+    </AssetGroup>
+  </AssetGroups>
+</AssetPackage>

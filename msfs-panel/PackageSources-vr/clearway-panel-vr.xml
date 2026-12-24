@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="Windows-1252"?>
+<SimBase.Document Type="InGamePanels" version="1,0">
+  <Filename>clearway-panel-vr.spb</Filename>
+  <!-- (1.6.3) The VR downloads' second panel. In VR the whole rectangle of a panel catches the mouse, so this one is a
+       normal window with a title bar, not the full-screen layer of clearway-panel.xml. Sizes are % of the UI height. -->
+  <InGamePanels.InGamePanelDefinition id="PANEL_CLEARWAY_VR" Name="Clearway VR"
+      url="html_ui/InGamePanels/ClearwayPanel/ClearwayVR.html"
+      resizeDirections="Both"
+      minWidth="30" minHeight="26"
+      defaultWidth="50" defaultHeight="44"
+      defaultTop="25" defaultRight="25"
+      icon="ICON_TOOLBAR_CLEARWAY_VR" buttonVisible="true">
+  </InGamePanels.InGamePanelDefinition>
+</SimBase.Document>

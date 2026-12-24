@@ -90,8 +90,18 @@ VARIANTS = [
 ]
 
 
-def make_zip(variant: str, name_part: str, note: str, app: Path, dll: Path) -> None:
-    subprocess.run([sys.executable, str(ROOT / "tools" / "build_panel.py"), "--assemble", "--variant", variant], check=True)
+# (1.6.3) the VR download: one zip holding three, one per screen shape. Each is the matching download above plus the
+# "Clearway VR" panel, so the same install also works on the screen
+VR_NAMES = {"16x9": "VR-16-9-", "21x9": "VR-21-9-wide-", "32x9": "VR-32-9-wide-"}
+VR_NOTE = """THIS IS THE VR VERSION. It adds a second toolbar button, "Clearway VR": a normal window you can move and resize.
+In VR, use "Clearway VR" and leave the other one, "Clearway", closed: it covers the whole view and can block the
+mouse in the cockpit. On your screen (not in VR), use "Clearway" as usual.
+
+"""
+
+
+def make_zip(variant: str, name_part: str, note: str, app: Path, dll: Path, vr: bool = False, folder: Path = DIST) -> Path:
+    subprocess.run([sys.executable, str(ROOT / "tools" / "build_panel.py"), "--assemble", "--variant", variant] + (["--vr"] if vr else []), check=True)
     stage = DIST / "release" / "clearway-panel"
     if stage.parent.exists():
         shutil.rmtree(stage.parent)
@@ -103,13 +113,31 @@ def make_zip(variant: str, name_part: str, note: str, app: Path, dll: Path) -> N
     (comp / "READ ME FIRST.txt").write_text((note + README).replace("\n", "\r\n"), encoding="utf-8")
     shutil.copy2(ROOT / "LICENSE", comp / "LICENSE.txt")
 
-    out = DIST / f"Clearway-for-VATSIM-{name_part}v{VERSION}.zip"
+    out = folder / f"Clearway-for-VATSIM-{name_part}v{VERSION}.zip"
     if out.exists():
         out.unlink()
     with zipfile.ZipFile(out, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as z:
         for f in sorted(stage.rglob("*")):
             if f.is_file():
                 z.write(f, f.relative_to(stage.parent).as_posix())
+    print(f"Created {out}  ({out.stat().st_size / 1_048_576:.1f} MB)")
+    return out
+
+
+def make_vr_zip(app: Path, dll: Path) -> None:
+    if not (ROOT / "msfs-panel" / "compiled" / "clearway-panel-vr.spb").exists():
+        print("Skipped the VR download: no clearway-panel-vr.spb yet (python tools/build_panel.py --compile-vr)")
+        return
+    parts = DIST / "vr-parts"
+    if parts.exists():
+        shutil.rmtree(parts)
+    parts.mkdir(parents=True)
+    zips = [make_zip(v, VR_NAMES[v], VR_NOTE + note, app, dll, vr=True, folder=parts) for v, _, note in VARIANTS]
+    out = DIST / f"Clearway-for-VATSIM-VR-v{VERSION}.zip"
+    with zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as z:      # the zips inside are already compressed
+        for f in zips:
+            z.write(f, f.name)
+    shutil.rmtree(parts)
     print(f"Created {out}  ({out.stat().st_size / 1_048_576:.1f} MB)")
 
 
@@ -125,6 +153,7 @@ def main() -> None:
             print(f"Skipped the {variant} download: no {spb.name} yet (see VARIANTS in tools/build_panel.py)")
             continue
         make_zip(variant, name_part, note, app, dll)
+    make_vr_zip(app, dll)
     # leave dist/clearway-panel as the standard (16:9) package, the one --install and the upload use
     subprocess.run([sys.executable, str(ROOT / "tools" / "build_panel.py"), "--assemble"], check=True, capture_output=True)
 
