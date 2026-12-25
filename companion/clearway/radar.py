@@ -16,6 +16,7 @@ import http.client
 import io
 import json
 import logging
+import math
 import os
 import re
 import threading
@@ -267,6 +268,22 @@ class Static:
                 self.airspaces.append({"set": sid, "id": asp.get("id", ""), "gcol": g.get("colour"),
                                        "owners": owners, "polys": polys})
         return n
+
+    def nearest_airport(self, lat, lon, within_nm):
+        """(1.6.4) The closest airport (ICAO, distance in nm) within within_nm, or None. Aliases (LAX) are skipped."""
+        best, best_d = None, within_nm
+        kx = math.cos(math.radians(lat))
+        for icao, (a, b, _) in self.airports.items():
+            if icao in self.alias or len(icao) != 4:
+                continue
+            dy = (a - lat) * 60.0
+            if abs(dy) > best_d:
+                continue
+            dx = ((b - lon + 540.0) % 360.0 - 180.0) * 60.0 * kx
+            d = math.hypot(dx, dy)
+            if d < best_d:
+                best, best_d = icao, d
+        return (best, best_d) if best else None
 
     def airport_coord(self, icao):
         if icao in self.airports:

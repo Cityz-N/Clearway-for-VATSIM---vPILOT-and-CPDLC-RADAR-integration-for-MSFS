@@ -129,13 +129,27 @@ ingame-ui#ClearwayPanel .ingameUiWrapper { width: 100%; height: 100%; padding: 0
 #cw-card {
   position: absolute; left: 100px; top: 200px;
   width: 25.8em;            /* same width as before the 2 px smaller text */
-  background-color: var(--bg);
   border-radius: 1.1em;
   border: 1px solid var(--line);
   box-shadow: 0 0.6em 2.4em var(--shadow);
   pointer-events: auto;
   overflow: hidden;
 }
+/* (1.6.4) The ground of the card, the peek and the two windows is painted by ::before, never by the box itself:
+   MSFS 2024 paints a see-through box with round corners twice when a text in it changes after half a second of rest
+   (measured in the sim with the MSFS Emergency panel), which left darker patches, blinking and hover colours that
+   stayed. Every rule that colours one of these grounds (themes, Glass, 7700, VR, the script's own colours) targets
+   ::before. The card and the windows get no z-index (a layer of their own left stale copies of the card in 2024):
+   their ground is the first positioned thing inside them and every child is positioned, so it stays under the
+   contents and a window over the card still hides the card. The peek has its own stacking (z-index 5). */
+#cw-card::before, #cw-peek::before, #cw-notes-win::before, #cw-radar-win::before {
+  content: ""; position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none;
+  border-radius: inherit; background-color: var(--bg);
+}
+#cw-peek::before { z-index: -1; }
+/* (1.6.4) repaint wipes: see watchPaint() in the script */
+.cw-wipe { position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; }
+#cw-card > .cw-head, #cw-pane-selcal, #cw-pane-radar, #cw-notes { position: relative; }
 .cw-head {
   display: flex; align-items: center;
   padding: 0.7em 0.8em 0.7em 1em;
@@ -527,7 +541,6 @@ textarea.cw-input { resize: none; overflow-y: hidden; line-height: 1.35em; min-h
 #cw-peek {
   position: absolute; left: 100px; top: 200px;
   width: 21em;
-  background-color: var(--bg);
   border-radius: 0.9em;
   border: 1px solid var(--line);
   border-left: 0.3em solid var(--cp);
@@ -709,7 +722,7 @@ textarea.cw-input { resize: none; overflow-y: hidden; line-height: 1.35em; min-h
 #cw-radar-win {
   position: absolute; left: 200px; top: 150px; width: 700px; height: 450px;
   min-width: 18em; min-height: 12em;
-  background-color: var(--bg); border: 1px solid var(--line); border-radius: 0.9em;
+  border: 1px solid var(--line); border-radius: 0.9em;
   box-shadow: 0 0.6em 2.4em var(--shadow); pointer-events: auto; overflow: hidden;
 }
 .cw-rw-head {
@@ -731,7 +744,7 @@ textarea.cw-input { resize: none; overflow-y: hidden; line-height: 1.35em; min-h
 #cw-notes-win {
   position: absolute; left: 300px; top: 200px; width: 380px; height: 300px;
   min-width: 14em; min-height: 9em;
-  background-color: var(--bg); border: 1px solid var(--line); border-radius: 0.9em;
+  border: 1px solid var(--line); border-radius: 0.9em;
   pointer-events: auto; overflow: hidden;
 }
 #cw-nw-body { position: absolute; left: 0; top: 2.3em; right: 0; bottom: 0; overflow: hidden; padding: 0.6em 0.7em; box-sizing: border-box;
@@ -947,9 +960,9 @@ canvas.cw-tring { pointer-events: none; }
 #cw-card.radar-tab { --bg: #050e17; --surface: #0b1826; --surface-2: #142336; --unread: #241f17; }
 #cw-root.black #cw-card.radar-tab { --bg: #000000; --surface: #0e0e0e; --surface-2: #1a1a1a; --unread: #1f1a12; }
 #cw-root.light #cw-card.radar-tab { --bg: #f7f8fb; --surface: #ffffff; --surface-2: #eef0f6; --unread: #fff7e8; }
-#cw-peek { background-color: rgba(11, 24, 38, 0.75); }
-#cw-root.black #cw-peek { background-color: rgba(14, 14, 14, 0.75); }
-#cw-root.light #cw-peek { background-color: rgba(255, 255, 255, 0.75); }
+#cw-peek::before { background-color: rgba(11, 24, 38, 0.75); }
+#cw-root.black #cw-peek::before { background-color: rgba(14, 14, 14, 0.75); }
+#cw-root.light #cw-peek::before { background-color: rgba(255, 255, 255, 0.75); }
 /* one clean edge: no shadow (it read as a double border with the old navy line), just a faint white rim at 20%
    like //42 Flow's glass. Light theme: a faint dark rim instead, white would vanish on it */
 #cw-card, #cw-radar-win, #cw-notes-win { border-color: rgba(255, 255, 255, 0.2); box-shadow: none; }
@@ -1053,7 +1066,7 @@ canvas.cw-tring { pointer-events: none; }
   --bg: rgba(46, 6, 10, 0.86); --surface: rgba(255, 80, 80, 0.10); --surface-2: rgba(255, 80, 80, 0.20);
   --line: rgba(255, 90, 90, 0.32); --text: #ffe9e9; --muted: #f0b3b3; --accent: #ff8a8a; --vp: #ffb0b0; --vp-soft: rgba(255, 90, 90, 0.18);
   --unread: rgba(255, 90, 90, 0.16); border-color: rgba(255, 90, 90, 0.7); }
-#cw-root.emergency #cw-peek { background-color: rgba(46, 6, 10, 0.92); }
+#cw-root.emergency #cw-peek::before { background-color: rgba(46, 6, 10, 0.92); }
 #cw-root.emergency { --icon-blue: #ff4d4d; }
 #cw-root.emergency #cw-bubble, #cw-root.emergency #cw-bubble.idle { background-color: #3a0608; border-color: #ff4d4d; opacity: 1; }
 #cw-root.emergency #cw-bubble .cw-glyph { fill: #ff4d4d; }
@@ -1092,7 +1105,7 @@ canvas.cw-tring { pointer-events: none; }
 #cw-root.light #cw-card { --bg: rgba(226, 230, 238, 0.82); --surface: rgba(255, 255, 255, 0.36); --surface-2: rgba(110, 120, 160, 0.14);
   --unread: rgba(240, 180, 80, 0.14); }
 #cw-root.light #cw-card.radar-tab { --bg: #e4e7ee; --surface: #eff1f5; --surface-2: #dde1ea; --unread: #f5ecdc; }
-#cw-root.light #cw-peek { background-color: rgba(232, 235, 241, 0.85); }
+#cw-root.light #cw-peek::before { background-color: rgba(232, 235, 241, 0.85); }
 #cw-root.light #cw-vp-hint { background-color: #eff1f5; }
 #cw-root.light .cw-tab[data-tab="radar"].on { color: #1f78bd; }   /* the dark theme's light blue vanished on the pale header */
 /* Readability (1.4.0 contrast pass): the card is see-through glass, so its text has to hold up over both a bright
@@ -1170,10 +1183,13 @@ canvas.cw-tring { pointer-events: none; }
    Only gradients, borders and inset shadows: the sim's browser can't blur what's behind the card. Rings are inset
    shadows, not borders, so nothing changes size when Glass is switched on. Off while squawking 7700. */
 #cw-root.glass #cw-card, #cw-root.glass #cw-notes-win, #cw-root.glass #cw-peek {
-  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 30%,
-    rgba(255, 255, 255, 0.02) 58%, rgba(255, 255, 255, 0.09) 100%) !important;
   border-top-color: rgba(255, 255, 255, 0.8) !important; border-right-color: rgba(255, 255, 255, 0.32) !important;
   border-bottom-color: rgba(255, 255, 255, 0.24) !important;
+}
+/* (1.6.4) the shine and the inner glow are part of the ground (::before, see #cw-card::before) */
+#cw-root.glass #cw-card::before, #cw-root.glass #cw-notes-win::before, #cw-root.glass #cw-peek::before {
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 30%,
+    rgba(255, 255, 255, 0.02) 58%, rgba(255, 255, 255, 0.09) 100%) !important;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), inset 0 -1px 0 rgba(255, 255, 255, 0.12),
     inset 0 0 2.2em rgba(255, 255, 255, 0.06) !important;
 }
@@ -1195,6 +1211,8 @@ canvas.cw-tring { pointer-events: none; }
 /* Light themes: the white light vanishes on a pale card, so a touch of dark outlines the glass instead */
 #cw-root.glass.light #cw-card, #cw-root.glass.light #cw-notes-win, #cw-root.glass.light #cw-peek {
   border-right-color: rgba(30, 40, 70, 0.16) !important; border-bottom-color: rgba(30, 40, 70, 0.16) !important;
+}
+#cw-root.glass.light #cw-card::before, #cw-root.glass.light #cw-notes-win::before, #cw-root.glass.light #cw-peek::before {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 0 2.2em rgba(255, 255, 255, 0.35) !important;
 }
 #cw-root.glass.light #cw-card, #cw-root.glass.light #cw-notes-win { border-left-color: rgba(30, 40, 70, 0.16) !important; }
@@ -1310,4 +1328,4 @@ html.cw-vr .cw-head { cursor: default; }
 html.cw-vr #cw-bubble, html.cw-vr #cw-fxlayer, html.cw-vr #cw-min, html.cw-vr #cw-lock, html.cw-vr #cw-card-grip,
 html.cw-vr #cw-notes-detach, html.cw-vr #rd-detach, html.cw-vr #rd-expand { display: none !important; }
 html.cw-vr #cw-pane-cpdlc, html.cw-vr #cw-pane-vpilot { overflow-x: hidden; overflow-y: auto; }
-html.cw-vr #cw-root #cw-peek { background-color: var(--surface) !important; }   /* it covers the lists here: opaque */
+html.cw-vr #cw-root #cw-peek::before { background-color: var(--surface) !important; }   /* it covers the lists here: opaque */

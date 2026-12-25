@@ -4,6 +4,9 @@
     BAW117 | EGLL - KJFK                  (callsign, departure, arrival)
     VATSIM | Cruise | ETA 14:32z          (VATSIM or Offline, phase of flight, one item that depends on the phase)
 
+Without a flight plan of today (1.6.4): "No flight plan | Offline" and "At LFPG | At gate | 2 POB" ("At ..." only
+parked within 5 nm of an airport).
+
 The picture is the airline's logo (uploaded to the Discord applications, see discord_logos.py; else its square logo from
 the logo site), or Clearway's logo without an airline. Setting "discord_presence", off by default: your callsign and
 route are shown to your Discord friends.
@@ -39,6 +42,8 @@ FRESH = 30.0                     # seconds a sim sample from the panel counts
 TRANSITION_FT = 18000            # flight levels from here (the transition altitude isn't known)
 ON_TIME_MIN = 5                  # "On time": off-block within 5 minutes of SimBrief's departure time
 SIMBRIEF_EVERY = 15 * 60         # the SimBrief plan is read again after this (PAX, departure time)
+PLAN_MAX_AGE = 24 * 3600         # (1.6.4) an older SimBrief plan isn't this flight's: "No flight plan"
+AT_AIRPORT_NM = 5                # (1.6.4) no plan, on the ground this close to an airport: "At LFPG"
 
 PHASES = ("At gate", "Taxi", "Take-off", "Climb", "Cruise", "Descent", "Approach", "Landed")
 
@@ -189,9 +194,11 @@ def utc_hhmm(ts: float) -> str:
 
 # ------------------------------------------------------------ the card
 class Presence:
-    def __init__(self, session, coord=None, sim=None, clock=time.time):
+    def __init__(self, session, coord=None, sim=None, clock=time.time, where=None):
         self.s = session
         self.coord = coord or (lambda icao: None)               # ICAO -> (lat, lon) or None
+        # (1.6.4) (lat, lon, radius nm) -> (closest airport's ICAO, nm) or None
+        self.where = where or (lambda lat, lon, nm: None)
         self.sim = sim or running_sim
         self.clock = clock
         self.discord: Discord | None = None
@@ -214,9 +221,12 @@ class Presence:
         return dict(feed["mine"]) if feed and feed.get("mine") else None
 
     def flight_plan(self) -> dict:
-        """{callsign, dep, arr, simbrief (when the SimBrief plan is this flight's)}: VATSIM first, then SimBrief."""
+        """{callsign, dep, arr, simbrief (when the SimBrief plan is this flight's)}: VATSIM first, then SimBrief.
+        A SimBrief plan made more than 24 h ago is left out (1.6.4): it's an old flight, not this one."""
         s = self.s
         sb = s.simbrief or None
+        if sb and sb.get("generated") and self.clock() - sb["generated"] / 1000 > PLAN_MAX_AGE:
+            sb = None
         if self._connected():
             cs = normalize_callsign(s.vpilot_callsign)
             mine = self._feed_mine()
@@ -318,16 +328,26 @@ class Presence:
         else:
             s = self.flight.last if self.flight.last and self.clock() - self.flight.last["ts"] < 60 else None
         phase = self.flight.phase if s else None
-        state = ["VATSIM" if self._connected() else "Offline"]
+        net = "VATSIM" if self._connected() else "Offline"
+        has_plan = bool(fp["dep"] or fp["arr"])
+        # (1.6.4, user) without a flight plan of today (none, or SimBrief's is older than 24 h), VATSIM/Offline moves
+        # up to line 1 and line 2 starts with the airport you're at:
+        #   No flight plan | Offline          AFR123 | LFPG - KJFK        (with a plan: as in 1.6.3)
+        #   At LFPG | At gate | 2 POB         Offline | At gate | 180 PAX
+        state = [net] if has_plan else ([f"At {self.airport_here(s)}"] if self.airport_here(s) else [])
         if phase:
             state.append(phase)
             it = self.item(phase, s, fp, dist_arr)
             if it:
                 state.append(it)
-        act: dict = {"state": " | ".join(state)}
-        if fp["callsign"]:
+        act: dict = {}
+        if has_plan:
             route = f"{fp['dep']} - {fp['arr']}" if fp["dep"] and fp["arr"] else (fp["dep"] or fp["arr"])
-            act["details"] = fp["callsign"] + (f" | {route}" if route else "")
+            act["details"] = (fp["callsign"] + " | " + route) if fp["callsign"] else route
+        else:
+            act["details"] = "No flight plan | " + net
+        if state:
+            act["state"] = " | ".join(state)
         air = airline_for(fp["callsign"])
         if air and air["iata"]:
             code = air["iata"].lower()
@@ -342,6 +362,13 @@ class Presence:
         if start:
             act["timestamps"] = {"start": int(start)}
         return act
+
+    def airport_here(self, s: dict | None) -> str:
+        """(1.6.4) On the ground within 5 nm of an airport: its ICAO code; else ""."""
+        if not s or not s.get("ground"):
+            return ""
+        near = self.where(s["lat"], s["lon"], AT_AIRPORT_NM)
+        return near[0] if near else ""
 
     def _jumped(self, s: dict) -> bool:
         """A new flight loaded in the sim: the plane moved much further than it can fly between two samples."""
@@ -427,7 +454,16 @@ def start(session) -> Presence:
         st = radar.state
         return st.st.airport_coord(icao) if st else None
 
-    p = Presence(session, coord)
+    def where(lat: float, lon: float, nm: float):
+        from .server import Handler
+        radar = getattr(Handler, "radar", None)
+        if radar is None:
+            return None
+        radar._ensure_started()
+        st = radar.state
+        return st.st.nearest_airport(lat, lon, nm) if st else None
+
+    p = Presence(session, coord, where=where)
     session.discord = p
     threading.Thread(target=p.run, daemon=True, name="discord").start()
     return p

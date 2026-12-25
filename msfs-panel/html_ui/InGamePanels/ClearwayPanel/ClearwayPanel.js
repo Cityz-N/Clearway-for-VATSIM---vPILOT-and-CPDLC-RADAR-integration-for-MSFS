@@ -273,7 +273,8 @@
     var gradStyle = "";
     if (c.grad) {
       var G = function (a) { return gradCss(c.bg, c.bg2, a, c.grad_dir, c.grad_size); };
-      var two = function (sel, a) { return P + sel + " { background-color: transparent" + I + "background-image: " + (glass ? GLASS_CARD : "") + G(a) + I + "}\n"; };
+      // (1.6.4) on the ground layer (::before), never on the box itself: see #cw-card::before in the stylesheet
+      var two = function (sel, a) { return P + sel + "::before { background-color: transparent" + I + "background-image: " + (glass ? GLASS_CARD : "") + G(a) + I + "}\n"; };
       gradStyle = two(" #cw-card", c.alpha) + two(" #cw-peek", c.alpha) + two(" #cw-notes-win", c.alpha) + two(" #cw-card.radar-tab", 1) +
         // the icon: the two colours in its normal state only; its status colours (idle, red, yellow, green...) stay plain
         B + " { background-color: transparent; background-image: " + (glass ? GLASS_ICON + ", " : "") + gradCss(c.icon_bg, c.bg2, iconA, c.grad_dir, c.grad_size) + "; }\n" +
@@ -300,7 +301,7 @@
         "--text: " + c.text + I + "--muted: " + muted + I + "--accent: " + c.accent + I + "--unread: " + rgba(mixHex(c.bg, "#f5b14c", 0.3), 0.5) + I + "}\n" +
       P + " #cw-card.radar-tab { --bg: " + c.bg + I + "--surface: " + c.box + I + "}\n" +
       // (1.5.35) the peek follows Transparency like the card (it never went below 85%)
-      P + " #cw-peek { background-color: " + rgba(c.bg, c.alpha) + I + "}\n" +
+      P + " #cw-peek::before { background-color: " + rgba(c.bg, c.alpha) + I + "}\n" +
       P + " #cw-com-pop { background-color: " + mixHex(c.bg, c.box, 0.5) + I + "}\n" +
       // the radar's buttons, readout, cards and ring menu (radar.css --rd-* variables)
       P + " #rd-radar { --rd-bg: " + rgba(mixHex(c.bg, c.box, 0.5), 0.88) + I + "--rd-panel: " + rgba(c.bg, 0.94) + I +
@@ -3587,6 +3588,117 @@
     }
   }
 
+  // ------------------------------------------------------------ (1.6.4) repaint wipes (MSFS 2024)
+  // MSFS 2024 often leaves out the last repaint: the tab you left stays drawn under the new one, a hover colour stays
+  // lit, a closed card stays on screen (seen live on 2026-12-24, with 1.6.3's panel too). So after a change its place
+  // is painted a few more frames by an invisible box (a background of 1 and 2 out of 255), as in MSFS Emergency:
+  // - the whole card (or peek, window, icon) when something in it appears, disappears, moves or changes size;
+  // - only the spot of a text or button that changed in place, or that the mouse went onto or left: a translucent card
+  //   painted as a whole each time would blink, and the clock changes every second.
+  // A wipe ends with no size at all: left where it was, its place would be painted once more next time (darker patches).
+  // Written again as it was (the radio button's class, the hidden radios pop-up) is no change. The radar has its own
+  // repaint handling (two canvases): nothing inside #rd-radar starts a wipe.
+  var WIPE_BOXES = ["cw-card", "cw-peek", "cw-notes-win", "cw-radar-win", "cw-bubble"];
+  var WIPE_LIT = / (cw-icon-btn|cw-btn|cw-mini|cw-tab|cw-chip-tab|cw-chip-x|cw-del|cw-fold|cw-atc-row|cw-atc-f|cw-atc-top|cw-tune|cw-clock|cw-tick|cw-vp-sb-ref|cw-vp-sc-rnd|cw-sc-sbname|cw-sbar|cw-section-head|cw-check|cw-hop|rq-open|rq-x|rq-k|pr-pen|rl|cw-peek-reply) /;
+  var wipes = { box: { left: 0, box: null }, spot: { left: 0, box: null } }, wipeUnder = null, wipeMouse = [-1, -1];
+  function wipeJoin(a, b) { return !a ? b : !b ? a : [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])]; }
+  function wipeRect(n) {
+    if (!n || n.classList.contains("hidden")) return null;
+    var q = n.getBoundingClientRect();
+    return q.right > q.left && q.bottom > q.top ? [q.left, q.top, q.right, q.bottom] : null;
+  }
+  function wipeHome(t) {                                   // the card, window, peek or icon a node is in (null: elsewhere, or the radar)
+    for (; t && t.id !== "cw-root"; t = t.parentNode) {
+      if (t.id === "rd-radar" || t.id === "cw-wipe-box" || t.id === "cw-wipe-spot") return null;
+      if (WIPE_BOXES.indexOf(t.id) >= 0) return t;
+    }
+    return null;
+  }
+  function wipeSpot(n, home) {                             // as much of it as can be seen, with the shadow of its letters
+    var q = wipeRect(n), c = wipeRect(home), m;
+    if (!q || !c) return null;
+    m = Math.ceil(0.6 * (parseFloat(getComputedStyle(home).fontSize) || 14));
+    q = [Math.max(q[0] - m, c[0]), Math.max(q[1] - m, c[1]), Math.min(q[2] + m, c[2]), Math.min(q[3] + m, c[3])];
+    return q[2] > q[0] && q[3] > q[1] ? q : null;
+  }
+  function wipePaint() {
+    for (var k in wipes) if (wipes.hasOwnProperty(k) && wipes[k].left) {
+      var n = --wipes[k].left, s = el("cw-wipe-" + k).style;
+      s.backgroundColor = !n ? "" : n % 2 ? "rgba(0, 0, 0, 0.004)" : "rgba(0, 0, 0, 0.008)";
+      if (!n) { wipes[k].box = null; s.width = s.height = "0px"; }
+    }
+    if (wipes.box.left || wipes.spot.left) requestAnimationFrame(wipePaint);
+  }
+  function wipe(k, r, times) {
+    var w = wipes[k], idle = !wipes.box.left && !wipes.spot.left, s = el("cw-wipe-" + k).style, b;
+    if (!r) return;
+    b = w.box = wipeJoin(w.box, r);
+    s.left = Math.floor(b[0]) - 8 + "px"; s.top = Math.floor(b[1]) - 8 + "px";
+    s.width = Math.ceil(b[2] - b[0]) + 16 + "px"; s.height = Math.ceil(b[3] - b[1]) + 16 + "px";
+    w.left = Math.max(w.left, times);
+    if (idle) requestAnimationFrame(wipePaint);
+  }
+  function wipeWhole(home, times) {                        // where it is now, and where it was the last time
+    var r = wipeRect(home), was = home._cwWas;
+    home._cwWas = r;
+    wipe("box", wipeJoin(was, r), times || 8);
+  }
+  function wipeLit(t) {                                    // the button or tab under the mouse that looks different there
+    for (; t && t.id !== "cw-root" && t !== document; t = t.parentNode) {
+      if (t.id === "cw-bubble") return t;
+      if (typeof t.className === "string" && WIPE_LIT.test(" " + t.className + " ")) return t;
+    }
+    return null;
+  }
+  function wipeHover(e) {
+    var n = wipeLit(e.type === "mouseover" ? e.target : e.relatedTarget), old = wipeUnder, i, t, h;
+    var still = e.clientX === wipeMouse[0] && e.clientY === wipeMouse[1];
+    wipeMouse = [e.clientX, e.clientY];
+    if (n === old || !n && still) return;                  // another part of the same button, or the sim repeating itself
+    wipeUnder = n;
+    for (i = 0; i < 2; i++) {
+      t = i ? n : old;
+      if (!t || !(h = wipeHome(t))) continue;
+      if (t === h) wipeWhole(h, 4); else wipe("spot", wipeSpot(t, h), 8);
+    }
+  }
+  function wipeClasses(s) { return (String(s || "").match(/\b(hidden|open|closed|folded|big|radar|radar-tab|detached)\b/g) || []).sort().join(); }
+  function wipeChanged(m, todo) {
+    var t = m.target.nodeType === 3 ? m.target.parentNode : m.target, home, now, size;
+    if (!t || t.nodeType !== 1) return;
+    if (t.id === "cw-root") {                              // theme, Glass, 7700, peek side...: everything shown
+      if (m.type === "attributes" && m.oldValue !== t.getAttribute(m.attributeName)) todo.all = true;
+      return;
+    }
+    if (!(home = wipeHome(t))) return;
+    if (m.type === "attributes") {
+      now = t.getAttribute(m.attributeName);
+      if (m.oldValue === now) return;                      // written again as it was
+      if (t === home || m.attributeName === "style" || wipeClasses(m.oldValue) !== wipeClasses(now)) { todo.whole.push(home); return; }
+      if (wipeRect(t)) todo.spots.push([t, home]);         // a colour state (on, unread...): only its spot
+      return;
+    }
+    if (t === home) { todo.whole.push(home); return; }
+    if (!wipeRect(t)) return;                              // inside something hidden (the radios pop-up)
+    size = t.offsetWidth + "x" + t.offsetHeight;
+    if (t._cwSize !== undefined && t._cwSize !== size) todo.whole.push(home);   // what is below it has moved
+    else todo.spots.push([/^(SPAN|B|I)$/.test(t.tagName) && t.parentNode ? t.parentNode : t, home]);
+    t._cwSize = size;
+  }
+  function watchPaint() {
+    var root = el("cw-root");
+    if (typeof MutationObserver !== "function") return;
+    new MutationObserver(function (list) {
+      var todo = { all: false, whole: [], spots: [] }, i, done = [];
+      for (i = 0; i < list.length; i++) wipeChanged(list[i], todo);
+      if (todo.all) todo.whole = WIPE_BOXES.map(el);
+      for (i = 0; i < todo.whole.length; i++) if (done.indexOf(todo.whole[i]) < 0) { done.push(todo.whole[i]); wipeWhole(todo.whole[i], todo.whole[i].id === "cw-bubble" ? 4 : 8); }
+      for (i = 0; i < todo.spots.length; i++) if (done.indexOf(todo.spots[i][1]) < 0) wipe("spot", wipeSpot(todo.spots[i][0], todo.spots[i][1]), 4);
+    }).observe(root, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ["class", "style"], attributeOldValue: true });
+    root.addEventListener("mouseover", wipeHover);
+    root.addEventListener("mouseout", wipeHover);
+  }
+
   // ------------------------------------------------------------ start
   function start() {
     if (started) return;
@@ -3600,6 +3712,7 @@
     closedChats = load("CLEARWAY_CLOSED", {});
     applyScale();
     window.addEventListener("resize", applyScale);
+    watchPaint();
 
     makeDraggable(el("cw-bubble"), function () { hidePeek(); setExpanded(!expanded); });
     el("cw-bubble").addEventListener("mousedown", function (e) {

@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.6.4
+
+- MSFS 2024 panel: fixed tabs that stayed on screen after switching (the previous tab "burned" into the new one), and darker patches or blinking in the see-through card, peek, notepad and radar windows (caused by the rounded corners)
+- Discord: **without a flight plan of today** (none, or your SimBrief plan was made more than 24 hours ago), the card says "No flight plan | Offline" (or VATSIM), and the second line starts with the airport you're parked at ("At LFPG | At gate | 2 POB"). With a flight plan, nothing changes
+
 ## 1.6.3
 
 - **VR version** (its own download, new, please report how it works for you): adds a second toolbar button, **Clearway VR**, a normal window with a title bar that you can move and resize. The usual panel is an invisible layer over the whole view, which can block the mouse in the cockpit in VR. The zip holds three, one per screen shape, and each also has the usual panel for flying on the screen
