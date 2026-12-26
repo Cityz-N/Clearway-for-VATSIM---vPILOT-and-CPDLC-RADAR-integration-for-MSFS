@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.41
+
+- Discord: a flight started on the runway showed "At gate". Stopped on a runway before take-off now shows **Lined up** (with On time / Delayed), then Take-off once you roll. Crossing a runway while taxiing still shows Taxi
+
 ## 1.6.4
 
 - MSFS 2024 panel: fixed tabs that stayed on screen after switching (the previous tab "burned" into the new one), and darker patches or blinking in the see-through card, peek, notepad and radar windows (caused by the rounded corners)

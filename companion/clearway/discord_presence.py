@@ -45,7 +45,7 @@ SIMBRIEF_EVERY = 15 * 60         # the SimBrief plan is read again after this (P
 PLAN_MAX_AGE = 24 * 3600         # (1.6.4) an older SimBrief plan isn't this flight's: "No flight plan"
 AT_AIRPORT_NM = 5                # (1.6.4) no plan, on the ground this close to an airport: "At LFPG"
 
-PHASES = ("At gate", "Taxi", "Take-off", "Climb", "Cruise", "Descent", "Approach", "Landed")
+PHASES = ("At gate", "Taxi", "Lined up", "Take-off", "Climb", "Cruise", "Descent", "Approach", "Landed")
 
 
 # ------------------------------------------------------------ the pipe
@@ -145,7 +145,9 @@ class Flight:
             if self.takeoff is not None and self.landed is None:
                 self.landed = now
             if self.takeoff is None:
-                if s["gs"] < 3 and self.off_block is None:
+                if s.get("runway") and self.off_block is None:  # (1.6.5) started on the runway: never at a gate
+                    self.off_block = now
+                elif s["gs"] < 3 and self.off_block is None:
                     self.gate_alt = s["alt"]
                 elif s["gs"] >= 3 and self.off_block is None:
                     self.off_block = now
@@ -166,6 +168,8 @@ class Flight:
                 return "Landed"
             if s["gs"] >= 40:
                 return "Take-off"
+            if s.get("runway") and s["gs"] < 5:              # (1.6.5) stopped on a runway (sim only; crossing one: Taxi)
+                return "Lined up"
             return "Taxi" if self.off_block is not None else "At gate"
         height = s["agl"] if s.get("agl") is not None else s["alt"]
         if s["ts"] - self.takeoff < 90 or (s.get("agl") is not None and s["agl"] < 1000 and s["vs"] > 300
@@ -281,7 +285,7 @@ class Presence:
             if sb and sb.get("pax"):
                 return f"{sb['pax']} PAX"
             return "2 POB"
-        if phase == "Taxi":
+        if phase in ("Taxi", "Lined up"):
             sched = (sb or {}).get("sched_out") or 0
             if sched and f.off_block:
                 late = round((f.off_block - sched / 1000) / 60)

@@ -413,7 +413,9 @@
           gs: SimVar.GetSimVarValue("GROUND VELOCITY", "knots"),
           vs: SimVar.GetSimVarValue("VERTICAL SPEED", "feet per minute"),
           ground: !!SimVar.GetSimVarValue("SIM ON GROUND", "bool"),
-          agl: SimVar.GetSimVarValue("PLANE ALT ABOVE GROUND", "feet") }, null);
+          agl: SimVar.GetSimVarValue("PLANE ALT ABOVE GROUND", "feet"),
+          // (1.6.5) a flight started on the runway never moves before take-off: "Lined up", not "At gate"
+          runway: !!SimVar.GetSimVarValue("ON ANY RUNWAY", "bool") }, null);
       }
     } catch (e) { /* sim not ready */ }
   }
