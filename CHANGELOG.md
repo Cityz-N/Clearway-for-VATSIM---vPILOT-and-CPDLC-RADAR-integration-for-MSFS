@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.42
+
+- Discord, flying offline: at the gate the card shows the **aircraft's state** instead of "2 POB": Cold & dark, Preparing (power on, engines off) or Engines running. Online, and with passengers from SimBrief, nothing changes
+
 ## 1.6.41
 
 - Discord: a flight started on the runway showed "At gate". Stopped on a runway before take-off now shows **Lined up** (with On time / Delayed), then Take-off once you roll. Crossing a runway while taxiing still shows Taxi

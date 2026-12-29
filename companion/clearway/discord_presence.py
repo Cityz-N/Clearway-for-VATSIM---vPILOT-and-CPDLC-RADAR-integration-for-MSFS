@@ -145,7 +145,7 @@ class Flight:
             if self.takeoff is not None and self.landed is None:
                 self.landed = now
             if self.takeoff is None:
-                if s.get("runway") and self.off_block is None:  # (1.6.5) started on the runway: never at a gate
+                if s.get("runway") and self.off_block is None:  # (1.6.41) started on the runway: never at a gate
                     self.off_block = now
                 elif s["gs"] < 3 and self.off_block is None:
                     self.gate_alt = s["alt"]
@@ -168,7 +168,7 @@ class Flight:
                 return "Landed"
             if s["gs"] >= 40:
                 return "Take-off"
-            if s.get("runway") and s["gs"] < 5:              # (1.6.5) stopped on a runway (sim only; crossing one: Taxi)
+            if s.get("runway") and s["gs"] < 5:              # (1.6.41) stopped on a runway (sim only; crossing one: Taxi)
                 return "Lined up"
             return "Taxi" if self.off_block is not None else "At gate"
         height = s["agl"] if s.get("agl") is not None else s["alt"]
@@ -184,6 +184,13 @@ class Flight:
         if s["alt"] < 10000 and self.phase in ("Climb", "Descent", "Approach"):
             return self.phase                                   # a level-off on the way up or down
         return "Cruise"
+
+
+def aircraft_state(s: dict) -> str:
+    """(1.6.42) Offline at the gate: Cold & dark (no power on the main bus), Preparing (power, engines off), Engines running."""
+    if s.get("engines"):
+        return "Engines running"
+    return "Preparing" if (s.get("volts") or 0) > 5 else "Cold & dark"
 
 
 def fmt_alt(ft: float) -> str:
@@ -284,6 +291,8 @@ class Presence:
                 return f"TSAT {t['tsat'][:2]}:{t['tsat'][2:]}z"
             if sb and sb.get("pax"):
                 return f"{sb['pax']} PAX"
+            if not self._connected() and s and s.get("engines") is not None:
+                return aircraft_state(s)                        # (1.6.42, user) offline: instead of "2 POB"
             return "2 POB"
         if phase in ("Taxi", "Lined up"):
             sched = (sb or {}).get("sched_out") or 0

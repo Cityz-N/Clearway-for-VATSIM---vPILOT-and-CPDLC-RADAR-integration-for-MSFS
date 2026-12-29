@@ -317,7 +317,10 @@ class Handler(BaseHTTPRequestHandler):
                 if body.get("gs") is not None:      # (1.6.3) panels from 1.6.3 on
                     motion = {"gs": float(body["gs"]), "vs": float(body.get("vs") or 0), "ground": bool(body.get("ground")),
                               "agl": float(body["agl"]) if body.get("agl") is not None else None,
-                              "runway": bool(body.get("runway"))}      # (1.6.5) on a runway (Lined up)
+                              "runway": bool(body.get("runway")),      # (1.6.41) on a runway (Lined up)
+                              # (1.6.42) the aircraft's state offline at the gate (None: panel older than 1.6.42)
+                              "volts": float(body["volts"]) if body.get("volts") is not None else None,
+                              "engines": int(body["engines"]) if body.get("engines") is not None else None}
                 s.set_panel_position(float(body["lat"]), float(body["lon"]), float(body.get("alt", 0)), motion)
             elif action == "settings":
                 data = dict(body)

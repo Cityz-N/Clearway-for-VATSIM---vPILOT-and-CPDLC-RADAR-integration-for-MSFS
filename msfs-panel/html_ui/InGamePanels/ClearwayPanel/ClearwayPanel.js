@@ -401,6 +401,12 @@
       " - hover for COM1 / COM2";
   }
 
+  function enginesRunning() {
+    var n = Math.min(4, SimVar.GetSimVarValue("NUMBER OF ENGINES", "number") || 0), on = 0;
+    for (var i = 1; i <= n; i++) if (SimVar.GetSimVarValue("GENERAL ENG COMBUSTION:" + i, "bool")) on++;
+    return on;
+  }
+
   function sendPosition() {
     if (typeof SimVar === "undefined" || !reachable) return;
     try {
@@ -414,8 +420,11 @@
           vs: SimVar.GetSimVarValue("VERTICAL SPEED", "feet per minute"),
           ground: !!SimVar.GetSimVarValue("SIM ON GROUND", "bool"),
           agl: SimVar.GetSimVarValue("PLANE ALT ABOVE GROUND", "feet"),
-          // (1.6.5) a flight started on the runway never moves before take-off: "Lined up", not "At gate"
-          runway: !!SimVar.GetSimVarValue("ON ANY RUNWAY", "bool") }, null);
+          // (1.6.41) a flight started on the runway never moves before take-off: "Lined up", not "At gate"
+          runway: !!SimVar.GetSimVarValue("ON ANY RUNWAY", "bool"),
+          // (1.6.42) offline at the gate the card shows the aircraft's state: Cold & dark / Preparing / Engines running
+          volts: SimVar.GetSimVarValue("ELECTRICAL MAIN BUS VOLTAGE", "volts"),
+          engines: enginesRunning() }, null);
       }
     } catch (e) { /* sim not ready */ }
   }
